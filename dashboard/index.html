@@ -372,6 +372,103 @@
         .info-item:last-child { border: none; }
         .info-item .label { color: var(--text-dim); }
         .info-item .value { font-weight: 600; }
+
+        /* Day selector */
+        .day-selector {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 24px;
+            flex-wrap: wrap;
+        }
+        .day-selector label {
+            font-size: 14px;
+            font-weight: 600;
+            margin-right: 8px;
+        }
+        .day-btn {
+            width: 40px; height: 40px;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            background: var(--card);
+            color: var(--text);
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.15s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .day-btn:hover { border-color: var(--accent); background: var(--card-hover); }
+        .day-btn.active {
+            background: var(--accent);
+            border-color: var(--accent);
+            color: white;
+            box-shadow: 0 0 16px var(--accent-glow);
+        }
+        .day-btn.no-data {
+            opacity: 0.3;
+            cursor: default;
+        }
+        .day-detail-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+        .day-detail-card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 20px;
+        }
+        .day-detail-card h4 {
+            font-size: 13px;
+            font-weight: 600;
+            margin-bottom: 14px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .day-detail-card h4 .icon { font-size: 18px; }
+        .day-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 0;
+            border-bottom: 1px solid rgba(51,65,85,0.3);
+            font-size: 13px;
+        }
+        .day-row:last-child { border: none; }
+        .day-row .dlabel { color: var(--text-dim); }
+        .day-row .dvalue { font-weight: 700; font-size: 14px; }
+        .day-row .dsub { font-size: 11px; margin-left: 8px; }
+        .day-row .dsub.up { color: var(--green); }
+        .day-row .dsub.down { color: var(--red); }
+        .day-nav {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+        .day-nav-btn {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            color: var(--text);
+            padding: 8px 16px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+        .day-nav-btn:hover { border-color: var(--accent); }
+        .day-current {
+            font-size: 20px;
+            font-weight: 800;
+            min-width: 120px;
+            text-align: center;
+        }
     </style>
 </head>
 <body>
@@ -436,6 +533,7 @@
 <div class="dashboard" id="dashboard">
     <div class="tabs" id="mainTabs">
         <button class="tab active" data-tab="overview">🏠 Ерөнхий</button>
+        <button class="tab" data-tab="daily">📅 Өдөр тутмын</button>
         <button class="tab" data-tab="system">⚡ Системийн ачаалал</button>
         <button class="tab" data-tab="regions">🏘️ Бүсчлэл</button>
         <button class="tab" data-tab="feeders">🔌 Фидерүүд</button>
@@ -464,6 +562,32 @@
                 <div class="chart-title">Температур ба системийн ачааллын хамаарал</div>
                 <div class="chart-subtitle">°C ба МВт</div>
                 <div class="chart-wrapper"><canvas id="chartTempLoad"></canvas></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Daily Tab -->
+    <div class="tab-panel" id="tab-daily">
+        <div class="day-selector" id="daySelector">
+            <label>📅 Өдөр сонгох:</label>
+        </div>
+        <div class="day-nav" style="margin-bottom:24px;justify-content:center;">
+            <button class="day-nav-btn" id="dayPrev">← Өмнөх</button>
+            <div class="day-current" id="dayCurrentLabel">1-р өдөр</div>
+            <button class="day-nav-btn" id="dayNext">Дараах →</button>
+        </div>
+        <div class="kpi-grid" id="dailyKpis"></div>
+        <div class="day-detail-grid" id="dailyDetails"></div>
+        <div class="chart-grid">
+            <div class="chart-card">
+                <div class="chart-title">Тухайн өдрийн бүсчлэлийн бүтэц</div>
+                <div class="chart-subtitle">МВт, хувийн жин</div>
+                <div class="chart-wrapper"><canvas id="chartDailyRegion"></canvas></div>
+            </div>
+            <div class="chart-card">
+                <div class="chart-title">Өмнөх онтой харьцуулалт</div>
+                <div class="chart-subtitle">Энэ он vs Өмнөх он, МВт</div>
+                <div class="chart-wrapper"><canvas id="chartDailyCompare"></canvas></div>
             </div>
         </div>
     </div>
@@ -876,6 +1000,7 @@ function ds(label, data, color, opts = {}) {
 function renderDashboard() {
     renderHeader();
     renderOverview();
+    renderDaily();
     renderSystem();
     renderRegions();
     renderFeeders();
@@ -904,6 +1029,173 @@ function kpiCard(label, value, unit, change, isUp) {
         <div class="kpi-value">${value}<span class="kpi-unit">${unit}</span></div>
         ${changeHtml}
     </div>`;
+}
+
+// ============ DAILY VIEW ============
+let selectedDay = 0; // 0-indexed
+
+function renderDaily() {
+    const d = parsedData;
+    const ref = d.systemCurr || [];
+    const totalDays = ref.length;
+
+    // Build day buttons
+    const selector = document.getElementById('daySelector');
+    let btnHtml = '<label>📅 Өдөр сонгох:</label>';
+    for (let i = 0; i < totalDays; i++) {
+        const hasData = ref[i] != null;
+        btnHtml += `<button class="day-btn ${i === 0 ? 'active' : ''} ${hasData ? '' : 'no-data'}" data-day="${i}" ${hasData ? '' : 'disabled'}>${i + 1}</button>`;
+    }
+    selector.innerHTML = btnHtml;
+
+    selector.addEventListener('click', e => {
+        const btn = e.target.closest('.day-btn');
+        if (!btn || btn.classList.contains('no-data')) return;
+        selectedDay = parseInt(btn.dataset.day);
+        selector.querySelectorAll('.day-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        updateDailyView();
+    });
+
+    document.getElementById('dayPrev').addEventListener('click', () => {
+        if (selectedDay > 0) { selectedDay--; syncDayBtn(); updateDailyView(); }
+    });
+    document.getElementById('dayNext').addEventListener('click', () => {
+        if (selectedDay < totalDays - 1) { selectedDay++; syncDayBtn(); updateDailyView(); }
+    });
+
+    updateDailyView();
+}
+
+function syncDayBtn() {
+    const selector = document.getElementById('daySelector');
+    selector.querySelectorAll('.day-btn').forEach(b => {
+        b.classList.toggle('active', parseInt(b.dataset.day) === selectedDay);
+    });
+}
+
+function val(arr, i) {
+    return (arr && arr[i] != null && !isNaN(arr[i])) ? arr[i] : null;
+}
+
+function fmtVal(v, decimals = 1) {
+    if (v == null) return '—';
+    return typeof v === 'number' ? v.toFixed(decimals) : v;
+}
+
+function diffBadge(curr, prev) {
+    if (curr == null || prev == null) return '';
+    const diff = curr - prev;
+    const pct = prev !== 0 ? (diff / prev * 100) : 0;
+    const cls = diff >= 0 ? 'up' : 'down';
+    const arrow = diff >= 0 ? '↑' : '↓';
+    return `<span class="dsub ${cls}">${arrow} ${Math.abs(diff).toFixed(1)} (${Math.abs(pct).toFixed(1)}%)</span>`;
+}
+
+function dayRow(label, curr, prev, unit = 'МВт', decimals = 1) {
+    return `<div class="day-row">
+        <span class="dlabel">${label}</span>
+        <span><span class="dvalue">${fmtVal(curr, decimals)}</span> <span class="dsub" style="color:var(--text-dim)">${unit}</span>${diffBadge(curr, prev)}</span>
+    </div>`;
+}
+
+function updateDailyView() {
+    const d = parsedData;
+    const i = selectedDay;
+
+    document.getElementById('dayCurrentLabel').textContent = (i + 1) + '-р өдөр';
+
+    // KPI cards for the day
+    const sysCurr = val(d.systemCurr, i);
+    const sysPrev = val(d.systemPrev, i);
+    const cityCurr = val(d.cityCurr, i);
+    const cityPrev = val(d.cityPrev, i);
+    const temp = val(d.temp2025, i) ?? val(d.temp2024, i);
+    const aerCurr = val(d.aerialCurr, i);
+    const cabCurr = val(d.cableCurr, i);
+
+    const sysGrowth = (sysCurr != null && sysPrev != null && sysPrev !== 0) ? ((sysCurr - sysPrev) / sysPrev * 100) : null;
+    const cityGrowth = (cityCurr != null && cityPrev != null && cityPrev !== 0) ? ((cityCurr - cityPrev) / cityPrev * 100) : null;
+
+    let khtml = '';
+    khtml += kpiCard('Системийн ачаалал', sysCurr != null ? Math.round(sysCurr) : '—', 'МВт',
+        sysGrowth != null ? sysGrowth.toFixed(1) + '% өмнөх оноос' : null, sysGrowth != null ? sysGrowth >= 0 : null);
+    khtml += kpiCard('Хотын ачаалал', cityCurr != null ? Math.round(cityCurr) : '—', 'МВт',
+        cityGrowth != null ? cityGrowth.toFixed(1) + '% өмнөх оноос' : null, cityGrowth != null ? cityGrowth >= 0 : null);
+    khtml += kpiCard('Температур', temp != null ? temp : '—', '°C', null, null);
+    khtml += kpiCard('АШ + КШ нийт', (aerCurr != null && cabCurr != null) ? (aerCurr + cabCurr).toFixed(1) : '—', 'МВт', null, null);
+    document.getElementById('dailyKpis').innerHTML = khtml;
+
+    // Detail cards
+    let detHtml = '';
+
+    // System & City
+    detHtml += `<div class="day-detail-card">
+        <h4><span class="icon">⚡</span> Системийн мэдээ</h4>
+        ${dayRow('Систем (энэ он)', sysCurr, sysPrev)}
+        ${dayRow('Систем (өмнөх он)', sysPrev, null)}
+        ${dayRow('Зөрүү', val(d.systemDiffMW, i), null)}
+        ${dayRow('Хот (энэ он)', cityCurr, cityPrev)}
+        ${dayRow('Хот (өмнөх он)', cityPrev, null)}
+        ${dayRow('Зөрүү', val(d.cityDiffMW, i), null)}
+    </div>`;
+
+    // Lines
+    detHtml += `<div class="day-detail-card">
+        <h4><span class="icon">🔌</span> Шугамын мэдээ</h4>
+        ${dayRow('АШ (энэ он)', aerCurr, val(d.aerialPrev, i))}
+        ${dayRow('АШ (өмнөх он)', val(d.aerialPrev, i), null)}
+        ${dayRow('АШ зөрүү', val(d.aerialDiffMW, i), null)}
+        ${dayRow('КШ (энэ он)', cabCurr, val(d.cablePrev, i))}
+        ${dayRow('КШ (өмнөх он)', val(d.cablePrev, i), null)}
+        ${dayRow('КШ зөрүү', val(d.cableDiffMW, i), null)}
+    </div>`;
+
+    // Temperature
+    detHtml += `<div class="day-detail-card">
+        <h4><span class="icon">🌡️</span> Температур</h4>
+        ${dayRow('2025 он', val(d.temp2025, i), val(d.temp2024, i), '°C', 0)}
+        ${dayRow('2024 он', val(d.temp2024, i), null, '°C', 0)}
+        ${dayRow('2023 он', val(d.temp2023, i), null, '°C', 0)}
+        ${dayRow('2021-2022 он', val(d.temp2022, i), null, '°C', 0)}
+    </div>`;
+
+    // Regional
+    const gerC = val(d.gerCurr, i), gerP = val(d.gerPrev, i);
+    const osC = val(d.osCurr, i), osP = val(d.osPrev, i);
+    const aanC = val(d.aanCurr, i), aanP = val(d.aanPrev, i);
+    const aanOsC = val(d.aanOsCurr, i), aanOsP = val(d.aanOsPrev, i);
+    const honC = val(d.honCurr, i), honP = val(d.honPrev, i);
+    const totC = val(d.totalCurr, i), totP = val(d.totalPrev, i);
+
+    detHtml += `<div class="day-detail-card">
+        <h4><span class="icon">🏘️</span> Бүсчлэлийн ачаалал</h4>
+        ${dayRow('Гэр хороолол АШ', gerC, gerP)}
+        ${dayRow('Орон сууц КШ', osC, osP)}
+        ${dayRow('ААН', aanC, aanP)}
+        ${dayRow('ААН + ОС', aanOsC, aanOsP)}
+        ${dayRow('Хөдөө орон нутаг', honC, honP)}
+        ${dayRow('Нийт', totC, totP)}
+    </div>`;
+
+    document.getElementById('dailyDetails').innerHTML = detHtml;
+
+    // Region donut for this day
+    const regionLabels = ['Гэр хороолол', 'Орон сууц', 'ААН', 'ААН+ОС', 'ХОН'];
+    const regionData = [gerC, osC, aanC, aanOsC, honC].map(v => v != null ? +v.toFixed(1) : 0);
+    const regionColors = [COLORS.blue, COLORS.cyan, COLORS.orange, COLORS.purple, COLORS.green];
+    makeDoughnut('chartDailyRegion', regionLabels, regionData, regionColors);
+
+    // Comparison bar chart
+    const compareLabels = ['Систем', 'Хот', 'АШ', 'КШ'];
+    const currVals = [sysCurr, cityCurr, aerCurr, cabCurr].map(v => v ?? 0);
+    const prevVals = [sysPrev, cityPrev, val(d.aerialPrev, i), val(d.cablePrev, i)].map(v => v ?? 0);
+    makeBarChart('chartDailyCompare', compareLabels, [
+        { label: 'Энэ он', data: currVals, backgroundColor: COLORS.blue + 'cc', borderRadius: 6 },
+        { label: 'Өмнөх он', data: prevVals, backgroundColor: COLORS.cyan + '60', borderRadius: 6 }
+    ], {
+        plugins: { ...chartDefaults.plugins, legend: { labels: { ...chartDefaults.plugins.legend.labels } } }
+    });
 }
 
 function renderOverview() {

@@ -1,0 +1,17 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "УБЦТС Dashboard",
+      "runtimeExecutable": "/Users/tommongol/miniconda3/bin/python3",
+      "runtimeArgs": ["dashboard/serve.py"],
+      "port": 8000
+    },
+    {
+      "name": "Facebook AI Agent (Flask)",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["fb-agent/app.py"],
+      "port": 8080
+    }
+  ]
+}
