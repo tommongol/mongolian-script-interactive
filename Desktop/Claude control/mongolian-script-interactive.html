@@ -6,967 +6,210 @@
     <title>Монгол Бичгийн Интерактив Код</title>
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+Mongolian&display=swap');
-
+        @font-face {
+            font-family: "Mongolian Baiti";
+            src: url("https://db.onlinewebfonts.com/t/cb8d4d30de89efdc96a98761ede26d3d.woff2") format("woff2"),
+                 url("https://db.onlinewebfonts.com/t/cb8d4d30de89efdc96a98761ede26d3d.woff") format("woff");
+            font-display: swap;
+        }
         * { margin: 0; padding: 0; box-sizing: border-box; }
-
         body {
             overflow: hidden;
-            background-color: #050a12;
-            font-family: 'Noto Sans Mongolian', serif;
+            background: #050a12;
+            font-family: 'Mongolian Baiti', 'Noto Sans Mongolian', serif;
             color: #fff;
-            cursor: none;
         }
-
         canvas { display: block; }
 
-        /* Custom cursor glow */
-        #cursor-glow {
-            position: fixed;
-            width: 200px;
-            height: 200px;
-            border-radius: 50%;
-            pointer-events: none;
-            z-index: 100;
-            background: radial-gradient(circle, rgba(255,200,100,0.08) 0%, rgba(255,150,50,0.03) 40%, transparent 70%);
-            transform: translate(-50%, -50%);
-            transition: opacity 0.3s;
-        }
-
-        /* Title overlay */
         #title-overlay {
             position: absolute;
             top: 20px;
             right: 30px;
             writing-mode: vertical-lr;
-            font-family: 'Noto Sans Mongolian', serif;
             font-size: 18px;
-            color: rgba(255, 220, 160, 0.6);
+            color: rgba(255, 220, 160, 0.5);
             letter-spacing: 4px;
-            text-shadow: 0 0 20px rgba(255, 180, 80, 0.3);
+            text-shadow: 0 0 15px rgba(255,180,80,0.3);
             pointer-events: none;
             z-index: 10;
         }
-
-        /* Audio control */
         #audio-btn {
             position: absolute;
             top: 20px;
             left: 20px;
-            background: rgba(15, 20, 30, 0.6);
-            border: 1px solid rgba(255, 200, 120, 0.2);
-            color: rgba(255, 220, 160, 0.7);
+            background: rgba(10,15,25,0.6);
+            border: 1px solid rgba(255,200,120,0.2);
+            color: rgba(255,220,160,0.7);
             padding: 8px 16px;
             border-radius: 20px;
             font-size: 13px;
             cursor: pointer;
             z-index: 10;
             backdrop-filter: blur(10px);
-            transition: all 0.3s;
             font-family: sans-serif;
         }
-        #audio-btn:hover {
-            background: rgba(25, 30, 45, 0.8);
-            border-color: rgba(255, 200, 120, 0.4);
-            color: rgba(255, 220, 160, 1.0);
-        }
-
-        /* UI Panel */
+        #audio-btn:hover { background: rgba(25,30,45,0.8); color: rgba(255,220,160,1); }
         #ui-panel {
             position: absolute;
             bottom: 20px;
             left: 20px;
-            background: rgba(10, 15, 25, 0.7);
-            padding: 18px 24px;
+            background: rgba(10,15,25,0.7);
+            padding: 16px 22px;
             border-radius: 12px;
-            border: 1px solid rgba(255, 200, 120, 0.1);
+            border: 1px solid rgba(255,200,120,0.1);
             backdrop-filter: blur(15px);
             font-family: sans-serif;
             z-index: 10;
         }
-        .control-group {
-            margin-bottom: 14px;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            width: 260px;
-        }
-        .control-group:last-child { margin-bottom: 0; }
-        label {
-            font-size: 11px;
-            color: rgba(255, 220, 160, 0.6);
-            letter-spacing: 0.5px;
-        }
+        .cg { margin-bottom: 12px; display: flex; align-items: center; justify-content: space-between; width: 240px; }
+        .cg:last-child { margin-bottom: 0; }
+        label { font-size: 11px; color: rgba(255,220,160,0.6); }
         input[type="range"] {
-            -webkit-appearance: none;
-            width: 120px;
-            height: 3px;
-            background: rgba(255, 200, 120, 0.15);
-            border-radius: 2px;
-            outline: none;
-            cursor: pointer;
+            -webkit-appearance: none; width: 110px; height: 3px;
+            background: rgba(255,200,120,0.15); border-radius: 2px; cursor: pointer;
         }
         input[type="range"]::-webkit-slider-thumb {
-            -webkit-appearance: none;
-            width: 14px;
-            height: 14px;
-            background: rgba(255, 200, 120, 0.8);
-            border-radius: 50%;
-            box-shadow: 0 0 10px rgba(255, 180, 80, 0.4);
+            -webkit-appearance: none; width: 12px; height: 12px;
+            background: rgba(255,200,120,0.8); border-radius: 50%;
         }
-
-        /* Loading */
         #loading {
-            position: absolute;
-            top: 50%;
-            left: 50%;
-            transform: translate(-50%, -50%);
+            position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%);
+            font-size: 14px; color: rgba(255,220,160,0.5);
+            pointer-events: none; transition: opacity 1s; z-index: 20;
             font-family: sans-serif;
-            font-size: 14px;
-            color: rgba(255, 220, 160, 0.5);
-            pointer-events: none;
-            transition: opacity 1s;
-            z-index: 20;
         }
-
-        /* Info hint */
         #hint {
-            position: absolute;
-            bottom: 20px;
-            right: 20px;
-            font-family: sans-serif;
-            font-size: 11px;
-            color: rgba(255, 220, 160, 0.3);
-            z-index: 10;
-            pointer-events: none;
+            position: absolute; bottom: 20px; right: 20px;
+            font-size: 11px; color: rgba(255,220,160,0.3);
+            z-index: 10; pointer-events: none; font-family: sans-serif;
         }
     </style>
 </head>
 <body>
-    <div id="loading">ᠮᠣᠩᠭᠣᠯ ᠪᠢᠴᠢᠭ᠌ ᠠᠴᠢᠶᠠᠯᠠᠵᠤ ᠪᠠᠶᠢᠨ᠎ᠠ...</div>
-    <div id="cursor-glow"></div>
+    <div id="loading">Ачаалж байна...</div>
     <div id="title-overlay">ᠮᠣᠩᠭᠣᠯ ᠪᠢᠴᠢᠭ᠌ ᠦ᠋ᠨ ᠢᠨᠲ᠋ᠧᠷᠠᠺᠲ᠋ᠢᠸ ᠺᠣᠳ᠋</div>
-    <button id="audio-btn" onclick="toggleAudio()">&#9835; Хөгжим тоглуулах</button>
-    <canvas id="canvas"></canvas>
+    <button id="audio-btn" onclick="toggleAudio()">&#9835; Хөгжим</button>
 
     <div id="ui-panel">
-        <div class="control-group">
-            <label>Текстийн хэмжээ</label>
-            <input type="range" id="textSize" min="18" max="60" value="30">
-        </div>
-        <div class="control-group">
-            <label>Эрвээхэйн тоо</label>
-            <input type="range" id="butterflyRate" min="0" max="100" value="40">
-        </div>
-        <div class="control-group">
-            <label>Дэлбээний хэмжээ</label>
-            <input type="range" id="petalSize" min="1" max="10" value="5">
-        </div>
-        <div class="control-group">
-            <label>Гэрэлтүүлэг</label>
-            <input type="range" id="glowIntensity" min="0" max="100" value="50">
-        </div>
+        <div class="cg"><label>Фонт хэмжээ</label><input type="range" id="rFontSize" min="20" max="60" value="36"></div>
+        <div class="cg"><label>Бөөмс хэмжээ</label><input type="range" id="rPointSize" min="1" max="8" value="3"></div>
+        <div class="cg"><label>Долгион</label><input type="range" id="rWave" min="0" max="100" value="15"></div>
+        <div class="cg"><label>Хулганы хүч</label><input type="range" id="rForce" min="0" max="200" value="80"></div>
     </div>
-
     <div id="hint">Хулганаа хөдөлгөж үзээрэй</div>
+
+    <!-- Three.js r170 (WebGL) -->
+    <script src="https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.min.js"></script>
 
     <script>
     // ============================================================
-    //  МОНГОЛ БИЧГИЙН ИНТЕРАКТИВ КОД
-    //  Interactive Mongolian Calligraphy Particle System
+    //  МОНГОЛ БИЧГИЙН ИНТЕРАКТИВ КОД — Three.js WebGL
+    //  GPU-accelerated particle system
     // ============================================================
 
-    const canvas = document.getElementById('canvas');
-    const ctx = canvas.getContext('2d', { willReadFrequently: true });
-    const cursorGlow = document.getElementById('cursor-glow');
+    let scene, camera, renderer, pointsMesh;
+    let particleCount = 0;
+    let width = window.innerWidth;
+    let height = window.innerHeight;
+    const mouse = { x: -9999, y: -9999 };
+    let startTime = Date.now();
 
-    let width, height;
-    let particles = [];
-    let butterflies = [];
-    let petals = [];
-    let sparkles = [];
-    let time = 0;
-    let frameCount = 0;
-
-    const mouse = { x: -1000, y: -1000, radius: 120, prevX: 0, prevY: 0, speed: 0 };
-
-    // Config
-    const config = {
-        fontSize: 30,
-        butterflyProb: 0.004,
-        petalBaseSize: 5,
-        glowIntensity: 0.5
+    // Uniforms (GPU руу дамжуулах)
+    const uniforms = {
+        uTime:       { value: 0 },
+        uMouse:      { value: new THREE.Vector2(-9999, -9999) },
+        uMouseRadius:{ value: 80.0 },
+        uPointSize:  { value: 3.0 },
+        uWaveAmp:    { value: 2.0 },
+        uResolution: { value: new THREE.Vector2(width, height) }
     };
 
-    // ===================
-    //  MONGOLIAN WEB AUDIO
-    //  Khoomei (throat singing) + Morin Khuur + Pentatonic melody
-    //  Based on D2 (73.42 Hz) fundamental and its natural overtone series
-    // ===================
-    let audioCtx = null;
-    let audioPlaying = false;
-    let masterGain = null;
-    let audioTimeouts = [];
-
-    // D major pentatonic (matches natural harmonic series on D2)
-    // The overtone series on D2 naturally produces these pentatonic tones
-    const PENTATONIC = [146.83, 164.81, 185.00, 220.00, 246.94];       // D3 E3 F#3 A3 B3
-    const PENTATONIC_HIGH = [293.66, 329.63, 370.00, 440.00, 493.88];  // D4 E4 F#4 A4 B4
-
-    // Melodic phrase patterns (urtyn duu / long song contours)
-    const MELODY_PATTERNS = [
-        [0, 2, 4, 3, 2, 0],      // ascend then fall
-        [4, 5, 4, 3, 2, 0],      // peak and descend
-        [0, 1, 3, 4, 3, 1, 0],   // arch shape
-        [3, 4, 5, 4, 3, 2, 3],   // gentle wave
-        [0, 3, 4, 3, 0],         // leap and return
-    ];
-
-    function _later(fn, ms) {
-        if (!audioPlaying) return;
-        const t = setTimeout(fn, ms);
-        audioTimeouts.push(t);
-    }
-
-    function toggleAudio() {
-        const btn = document.getElementById('audio-btn');
-        if (!audioCtx) {
-            initMongolianAudio();
-            btn.textContent = '♬ Хөгжим зогсоох';
-            audioPlaying = true;
-        } else if (audioPlaying) {
-            masterGain.gain.linearRampToValueAtTime(0, audioCtx.currentTime + 2);
-            btn.textContent = '♩ Хөгжим тоглуулах';
-            audioPlaying = false;
-            audioTimeouts.forEach(t => clearTimeout(t));
-            audioTimeouts = [];
-        } else {
-            audioPlaying = true;
-            masterGain.gain.linearRampToValueAtTime(0.18, audioCtx.currentTime + 2);
-            btn.textContent = '♬ Хөгжим зогсоох';
-            // Restart melody layers
-            scheduleOvertonemelody();
-            schedulePentatonicMelody();
-        }
-    }
-
-    function initMongolianAudio() {
-        try {
-            const AC = window.AudioContext || window.webkitAudioContext;
-            audioCtx = new AC();
-            masterGain = audioCtx.createGain();
-            masterGain.gain.value = 0;
-            masterGain.gain.linearRampToValueAtTime(0.18, audioCtx.currentTime + 4);
-            masterGain.connect(audioCtx.destination);
-
-            // === Layer 1: Khoomei Throat Singing Drone ===
-            // Sawtooth on D2 is rich in ALL harmonics, then we filter
-            createKhoomeiDrone();
-
-            // === Layer 2: Morin Khuur (horse-head fiddle) ===
-            // Two strings tuned a perfect fifth apart: A2 + E3
-            createMorinKhuur();
-
-            // === Layer 3: Steppe Wind Texture ===
-            createSteppeWind();
-
-            // === Layer 4: Sweeping Overtone Melody (khoomei whistling) ===
-            scheduleOvertonemelody();
-
-            // === Layer 5: Pentatonic Melody (distant morin khuur) ===
-            schedulePentatonicMelody();
-
-        } catch (e) {
-            console.log('Audio not supported:', e);
-        }
-    }
-
-    // --- Khoomei: Deep fundamental + resonant overtone filter ---
-    function createKhoomeiDrone() {
-        const fundamental = 73.42; // D2
-
-        // Primary sawtooth (rich in all harmonics, like the voice)
-        const osc1 = audioCtx.createOscillator();
-        osc1.type = 'sawtooth';
-        osc1.frequency.value = fundamental;
-
-        // Slightly detuned copy for organic thickness
-        const osc2 = audioCtx.createOscillator();
-        osc2.type = 'sawtooth';
-        osc2.frequency.value = fundamental * 1.002; // ~3 cent detune
-
-        // Low-pass: the deep chest resonance
-        const lpFilter = audioCtx.createBiquadFilter();
-        lpFilter.type = 'lowpass';
-        lpFilter.frequency.value = 350;
-        lpFilter.Q.value = 1;
-
-        const droneGain = audioCtx.createGain();
-        droneGain.gain.value = 0.25;
-
-        // Drone path
-        osc1.connect(lpFilter);
-        osc2.connect(lpFilter);
-        lpFilter.connect(droneGain);
-        droneGain.connect(masterGain);
-
-        // Narrow bandpass: simulates the vocal tract selecting one overtone
-        // This is what makes the "whistling" melody in throat singing
-        const bpFilter = audioCtx.createBiquadFilter();
-        bpFilter.type = 'bandpass';
-        bpFilter.Q.value = 25; // very narrow = clear overtone selection
-        bpFilter.frequency.value = fundamental * 6; // start on H6 (~A4)
-
-        const overtoneGain = audioCtx.createGain();
-        overtoneGain.gain.value = 0.12;
-
-        // Overtone path
-        osc1.connect(bpFilter);
-        osc2.connect(bpFilter);
-        bpFilter.connect(overtoneGain);
-        overtoneGain.connect(masterGain);
-
-        // Slow breath modulation on the drone
-        const breathLFO = audioCtx.createOscillator();
-        breathLFO.frequency.value = 0.06;
-        const breathGain = audioCtx.createGain();
-        breathGain.gain.value = 100;
-        breathLFO.connect(breathGain);
-        breathGain.connect(lpFilter.frequency);
-        breathLFO.start();
-
-        osc1.start();
-        osc2.start();
-
-        // Sweep the bandpass across harmonic positions (khoomei overtone melody)
-        // Harmonics on D2 that fall on pentatonic notes:
-        // H6=440 (A4), H8=587 (D5), H9=661 (E5), H10=734 (F#5), H12=881 (A5)
-        const harmonicTargets = [6, 8, 9, 10, 8, 12, 10, 9, 8, 6];
-        let hIdx = 0;
-
-        function sweepToNextOvertone() {
-            if (!audioPlaying) return;
-            const target = fundamental * harmonicTargets[hIdx % harmonicTargets.length];
-            const now = audioCtx.currentTime;
-            const glideTime = 1.5 + Math.random() * 2; // slow glide like throat shape changing
-            bpFilter.frequency.exponentialRampToValueAtTime(target, now + glideTime);
-            hIdx++;
-            _later(sweepToNextOvertone, (glideTime + 0.5 + Math.random() * 2.5) * 1000);
-        }
-        sweepToNextOvertone();
-    }
-
-    // --- Morin Khuur: Two bowed strings a perfect fifth apart ---
-    function createMorinKhuur() {
-        const strings = [
-            { freq: 110, vol: 0.06 },    // A2 - low string
-            { freq: 164.81, vol: 0.04 },  // E3 - high string (perfect fifth)
-        ];
-
-        strings.forEach(({ freq, vol }) => {
-            // Triangle wave has odd harmonics like bowed strings
-            const osc = audioCtx.createOscillator();
-            osc.type = 'triangle';
-            osc.frequency.value = freq;
-
-            // Second osc for bowing texture
-            const osc2 = audioCtx.createOscillator();
-            osc2.type = 'sawtooth';
-            osc2.frequency.value = freq * 1.001;
-
-            // Formant 1: boost 3rd harmonic (nasal body resonance)
-            const formant1 = audioCtx.createBiquadFilter();
-            formant1.type = 'peaking';
-            formant1.frequency.value = freq * 3;
-            formant1.Q.value = 5;
-            formant1.gain.value = 8;
-
-            // Formant 2: boost 5th harmonic (wooden box nasality)
-            const formant2 = audioCtx.createBiquadFilter();
-            formant2.type = 'peaking';
-            formant2.frequency.value = freq * 5;
-            formant2.Q.value = 8;
-            formant2.gain.value = 4;
-
-            // Tame high frequencies
-            const lpf = audioCtx.createBiquadFilter();
-            lpf.type = 'lowpass';
-            lpf.frequency.value = 2000;
-
-            const gain = audioCtx.createGain();
-            gain.gain.value = vol;
-
-            // Bowing vibrato (~5Hz)
-            const vibrato = audioCtx.createOscillator();
-            vibrato.type = 'sine';
-            vibrato.frequency.value = 4.5 + Math.random();
-            const vibGain = audioCtx.createGain();
-            vibGain.gain.value = freq * 0.006;
-            vibrato.connect(vibGain);
-            vibGain.connect(osc.frequency);
-            vibrato.start();
-
-            // Slow amplitude swell (bowing pressure)
-            const bowLFO = audioCtx.createOscillator();
-            bowLFO.frequency.value = 0.07 + Math.random() * 0.04;
-            const bowGain = audioCtx.createGain();
-            bowGain.gain.value = vol * 0.3;
-            bowLFO.connect(bowGain);
-            bowGain.connect(gain.gain);
-            bowLFO.start();
-
-            osc.connect(formant1);
-            osc2.connect(formant1);
-            formant1.connect(formant2);
-            formant2.connect(lpf);
-            lpf.connect(gain);
-            gain.connect(masterGain);
-            osc.start();
-            osc2.start();
-        });
-    }
-
-    // --- Steppe Wind: Pink noise with slow gusts ---
-    function createSteppeWind() {
-        const bufferSize = audioCtx.sampleRate * 4;
-        const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
-        const data = buffer.getChannelData(0);
-        // Pink noise via Paul Kellet's algorithm
-        let b0=0, b1=0, b2=0, b3=0, b4=0, b5=0, b6=0;
-        for (let i = 0; i < bufferSize; i++) {
-            const white = Math.random() * 2 - 1;
-            b0 = 0.99886 * b0 + white * 0.0555179;
-            b1 = 0.99332 * b1 + white * 0.0750759;
-            b2 = 0.96900 * b2 + white * 0.1538520;
-            b3 = 0.86650 * b3 + white * 0.3104856;
-            b4 = 0.55000 * b4 + white * 0.5329522;
-            b5 = -0.7616 * b5 - white * 0.0168980;
-            data[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362) * 0.04;
-            b6 = white * 0.115926;
-        }
-
-        const noise = audioCtx.createBufferSource();
-        noise.buffer = buffer;
-        noise.loop = true;
-
-        // Bandpass to shape as wind
-        const filter = audioCtx.createBiquadFilter();
-        filter.type = 'bandpass';
-        filter.frequency.value = 500;
-        filter.Q.value = 0.4;
-
-        const gain = audioCtx.createGain();
-        gain.gain.value = 0.012;
-
-        // Wind gusts: slow amplitude modulation
-        const gustLFO = audioCtx.createOscillator();
-        gustLFO.frequency.value = 0.06;
-        const gustGain = audioCtx.createGain();
-        gustGain.gain.value = 0.008;
-        gustLFO.connect(gustGain);
-        gustGain.connect(gain.gain);
-        gustLFO.start();
-
-        // Frequency sweep for changing wind character
-        const freqLFO = audioCtx.createOscillator();
-        freqLFO.frequency.value = 0.03;
-        const freqGain = audioCtx.createGain();
-        freqGain.gain.value = 200;
-        freqLFO.connect(freqGain);
-        freqGain.connect(filter.frequency);
-        freqLFO.start();
-
-        noise.connect(filter);
-        filter.connect(gain);
-        gain.connect(masterGain);
-        noise.start();
-    }
-
-    // --- Overtone Melody: Pure sine tones at harmonic frequencies ---
-    function scheduleOvertonemelody() {
-        const fundamental = 73.42;
-        // Pentatonic overtones: H6=A4, H8=D5, H9=E5, H10=F#5, H12=A5
-        const overtones = [6, 8, 9, 10, 12, 10, 9, 8].map(h => fundamental * h);
-        let idx = 0;
-
-        function playOvertone() {
-            if (!audioPlaying) return;
-            const freq = overtones[idx % overtones.length];
-
-            const osc = audioCtx.createOscillator();
-            osc.type = 'sine';
-            osc.frequency.value = freq;
-
-            const gain = audioCtx.createGain();
-            const now = audioCtx.currentTime;
-            const dur = 2 + Math.random() * 3;
-            gain.gain.setValueAtTime(0, now);
-            gain.gain.linearRampToValueAtTime(0.05, now + dur * 0.3);
-            gain.gain.setValueAtTime(0.05, now + dur * 0.7);
-            gain.gain.linearRampToValueAtTime(0, now + dur);
-
-            osc.connect(gain);
-            gain.connect(masterGain);
-            osc.start(now);
-            osc.stop(now + dur + 0.1);
-
-            idx++;
-            _later(playOvertone, (dur + Math.random() * 1.5) * 1000);
-        }
-        _later(playOvertone, 3000);
-    }
-
-    // --- Pentatonic Melody: Distant morin khuur phrases ---
-    function schedulePentatonicMelody() {
-        // D major pentatonic across two octaves
-        const notes = [293.66, 329.63, 369.99, 440.00, 493.88, 587.33, 659.25, 739.99];
-        let patIdx = 0;
-
-        function playPhrase() {
-            if (!audioPlaying) return;
-            const pattern = MELODY_PATTERNS[patIdx % MELODY_PATTERNS.length];
-            let noteIdx = 0;
-
-            function playNext() {
-                if (!audioPlaying || noteIdx >= pattern.length) {
-                    patIdx++;
-                    // Long pause between phrases (urtyn duu style)
-                    _later(playPhrase, 5000 + Math.random() * 7000);
-                    return;
-                }
-
-                const freq = notes[pattern[noteIdx]];
-                const osc = audioCtx.createOscillator();
-                osc.type = 'triangle';
-
-                // Ornamental slide: start slightly flat, bend up (characteristic of long song)
-                osc.frequency.value = freq * 0.97;
-                const now = audioCtx.currentTime;
-                osc.frequency.exponentialRampToValueAtTime(freq, now + 0.15);
-
-                // Gentle vibrato
-                const vib = audioCtx.createOscillator();
-                vib.type = 'sine';
-                vib.frequency.value = 5.5;
-                const vibG = audioCtx.createGain();
-                vibG.gain.value = freq * 0.008;
-                vib.connect(vibG);
-                vibG.connect(osc.frequency);
-
-                // Nasal formant shaping
-                const formant = audioCtx.createBiquadFilter();
-                formant.type = 'peaking';
-                formant.frequency.value = freq * 2.5;
-                formant.Q.value = 3;
-                formant.gain.value = 6;
-
-                const dur = 0.8 + Math.random() * 1.5;
-                const gain = audioCtx.createGain();
-                gain.gain.setValueAtTime(0, now);
-                gain.gain.linearRampToValueAtTime(0.04, now + 0.15);
-                gain.gain.setValueAtTime(0.04, now + dur - 0.3);
-                gain.gain.linearRampToValueAtTime(0, now + dur);
-
-                osc.connect(formant);
-                formant.connect(gain);
-                gain.connect(masterGain);
-
-                osc.start(now);
-                vib.start(now);
-                osc.stop(now + dur + 0.1);
-                vib.stop(now + dur + 0.1);
-
-                noteIdx++;
-                _later(playNext, dur * 1000);
-            }
-            playNext();
-        }
-        // Begin melody after drone establishes
-        _later(playPhrase, 8000);
-    }
-
-    // ===================
-    //  UI BINDINGS
-    // ===================
-    document.getElementById('textSize').addEventListener('input', (e) => {
-        config.fontSize = parseInt(e.target.value);
-        clearTimeout(window._resizeTimer);
-        window._resizeTimer = setTimeout(initCanvas, 300);
-    });
-    document.getElementById('butterflyRate').addEventListener('input', (e) => {
-        config.butterflyProb = parseInt(e.target.value) / 10000;
-    });
-    document.getElementById('petalSize').addEventListener('input', (e) => {
-        config.petalBaseSize = parseInt(e.target.value);
-    });
-    document.getElementById('glowIntensity').addEventListener('input', (e) => {
-        config.glowIntensity = parseInt(e.target.value) / 100;
-    });
-
-    window.addEventListener('resize', () => {
-        clearTimeout(window._resizeTimer);
-        window._resizeTimer = setTimeout(initCanvas, 200);
-    });
-
-    // Mouse tracking
-    window.addEventListener('mousemove', (e) => {
-        mouse.prevX = mouse.x;
-        mouse.prevY = mouse.y;
-        mouse.x = e.clientX;
-        mouse.y = e.clientY;
-        mouse.speed = Math.sqrt((mouse.x - mouse.prevX) ** 2 + (mouse.y - mouse.prevY) ** 2);
-        cursorGlow.style.left = e.clientX + 'px';
-        cursorGlow.style.top = e.clientY + 'px';
-        cursorGlow.style.opacity = '1';
-    });
-
-    window.addEventListener('touchmove', (e) => {
-        e.preventDefault();
-        mouse.prevX = mouse.x;
-        mouse.prevY = mouse.y;
-        mouse.x = e.touches[0].clientX;
-        mouse.y = e.touches[0].clientY;
-        mouse.speed = Math.sqrt((mouse.x - mouse.prevX) ** 2 + (mouse.y - mouse.prevY) ** 2);
-    }, { passive: false });
-
-    window.addEventListener('mouseleave', () => {
-        mouse.x = -1000;
-        mouse.y = -1000;
-        cursorGlow.style.opacity = '0';
-    });
-
-    // ===================
-    //  PARTICLE CLASSES
-    // ===================
-
-    // Color palette - warm gold / amber tones for Mongolian aesthetic
-    const GOLD_COLORS = [
-        [255, 230, 170],  // warm white
-        [255, 210, 140],  // light gold
-        [255, 190, 100],  // gold
-        [240, 170, 80],   // amber
-        [220, 160, 70],   // deep amber
-    ];
-
-    function getParticleColor(x, y) {
-        // Gradient from gold at top to warm white at bottom
-        const ratio = y / height;
-        const idx = Math.floor(ratio * (GOLD_COLORS.length - 1));
-        const c = GOLD_COLORS[Math.min(idx, GOLD_COLORS.length - 1)];
-        return c;
-    }
-
-    class Particle {
-        constructor(x, y) {
-            this.x = x + (Math.random() * 3 - 1.5);
-            this.y = y + (Math.random() * 3 - 1.5);
-            this.baseX = x;
-            this.baseY = y;
-            this.size = Math.random() * 1.8 + 0.8;
-            this.density = (Math.random() * 30) + 5;
-            this.color = getParticleColor(x, y);
-            this.phase = Math.random() * Math.PI * 2; // Individual phase offset
-        }
-
-        draw() {
-            const [r, g, b] = this.color;
-            const glow = config.glowIntensity;
-
-            // Main particle
-            ctx.fillStyle = `rgba(${r}, ${g}, ${b}, 0.95)`;
-            ctx.beginPath();
-            ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
-            ctx.fill();
-
-            // Glow effect
-            if (glow > 0.1) {
-                ctx.fillStyle = `rgba(${r}, ${g}, ${b}, ${0.15 * glow})`;
-                ctx.beginPath();
-                ctx.arc(this.x, this.y, this.size * 2.5, 0, Math.PI * 2);
-                ctx.fill();
-            }
-        }
-
-        update() {
-            // Calligraphic wave - like ink flowing
-            let waveX = Math.sin(this.baseY * 0.008 + time + this.phase) * 12;
-            waveX += Math.cos(this.baseX * 0.015 + time * 0.6) * 4;
-            let waveY = Math.sin(this.baseX * 0.01 + time * 0.7 + this.phase) * 3;
-
-            let targetX = this.baseX + waveX;
-            let targetY = this.baseY + waveY;
-
-            // Mouse interaction
-            let dx = mouse.x - this.x;
-            let dy = mouse.y - this.y;
-            let distance = Math.sqrt(dx * dx + dy * dy);
-
-            if (distance < mouse.radius) {
-                let force = (mouse.radius - distance) / mouse.radius;
-                let forceX = dx / distance;
-                let forceY = dy / distance;
-
-                // Push particles away with some curl
-                let curl = force * this.density * 2.5;
-                targetX -= forceX * curl;
-                targetY -= forceY * curl;
-
-                // Add rotation for more interesting dispersal
-                targetX += forceY * curl * 0.3;
-                targetY -= forceX * curl * 0.3;
-
-                // Spawn effects based on mouse speed
-                if (Math.random() < config.butterflyProb * (1 + mouse.speed * 0.05)) {
-                    spawnEffect(this.x, this.y);
-                }
-
-                // Spawn sparkles
-                if (Math.random() < 0.01 * (1 + mouse.speed * 0.02)) {
-                    sparkles.push(new Sparkle(this.x, this.y, this.color));
-                }
+    // =====================
+    //  VERTEX SHADER (GPU дээр бөөм бүрийг хөдөлгөнө)
+    // =====================
+    const vertexShader = `
+        uniform float uTime;
+        uniform vec2 uMouse;
+        uniform float uMouseRadius;
+        uniform float uPointSize;
+        uniform float uWaveAmp;
+        uniform vec2 uResolution;
+
+        attribute vec3 basePosition;
+        attribute float seed;
+
+        varying float vAlpha;
+        varying float vDist;
+
+        void main() {
+            vec3 base = basePosition;
+
+            // Маш зөөлөн долгион (бичиг тод хэвээр)
+            float wave = sin(base.y * 0.004 + uTime * 0.8 + seed * 6.28) * uWaveAmp;
+            wave += cos(base.x * 0.006 + uTime * 0.5) * uWaveAmp * 0.3;
+            float waveY = sin(base.x * 0.005 + uTime * 0.6 + seed * 3.14) * uWaveAmp * 0.2;
+
+            vec3 pos = base;
+            pos.x += wave;
+            pos.y += waveY;
+
+            // Хулганы түлхэлт
+            vec2 mousePos = uMouse;
+            float dist = distance(pos.xy, mousePos);
+            if (dist < uMouseRadius) {
+                float force = (1.0 - dist / uMouseRadius);
+                force = force * force * 60.0; // квадрат хүч
+                vec2 dir = normalize(pos.xy - mousePos);
+                pos.xy += dir * force;
+
+                // Хулганад ойр бол арай тод гэрэлтэнэ
+                vDist = force;
+            } else {
+                vDist = 0.0;
             }
 
-            // Smooth spring physics
-            this.x += (targetX - this.x) * 0.06;
-            this.y += (targetY - this.y) * 0.06;
+            vAlpha = 1.0;
+
+            // Screen-space projection
+            vec4 mvPos = modelViewMatrix * vec4(pos, 1.0);
+            gl_Position = projectionMatrix * mvPos;
+            gl_PointSize = uPointSize;
         }
-    }
+    `;
 
-    class Sparkle {
-        constructor(x, y, color) {
-            this.x = x;
-            this.y = y;
-            this.vx = (Math.random() - 0.5) * 4;
-            this.vy = (Math.random() - 0.5) * 4;
-            this.size = Math.random() * 2 + 0.5;
-            this.color = color;
-            this.life = 1.0;
-            this.decay = 0.02 + Math.random() * 0.02;
+    // =====================
+    //  FRAGMENT SHADER (бөөм бүрийн өнгө, хэлбэр)
+    // =====================
+    const fragmentShader = `
+        varying float vAlpha;
+        varying float vDist;
+
+        void main() {
+            // Дугуй бөөм
+            float d = length(gl_PointCoord - 0.5);
+            if (d > 0.5) discard;
+
+            // Зөөлөн ирмэг
+            float alpha = smoothstep(0.5, 0.2, d);
+
+            // Алтлаг өнгө
+            vec3 baseColor = vec3(1.0, 0.92, 0.75);  // warm gold
+            // Хулганад ойр бол арай цайвар
+            vec3 color = mix(baseColor, vec3(1.0, 0.97, 0.9), vDist * 0.02);
+
+            gl_FragColor = vec4(color, alpha * vAlpha);
         }
+    `;
 
-        draw() {
-            const [r, g, b] = this.color;
-            ctx.save();
-            ctx.globalAlpha = this.life;
-            ctx.fillStyle = `rgb(${Math.min(255, r + 50)}, ${Math.min(255, g + 50)}, ${Math.min(255, b + 50)})`;
-            ctx.shadowColor = `rgba(${r}, ${g}, ${b}, 0.8)`;
-            ctx.shadowBlur = 8;
-            ctx.beginPath();
-            ctx.arc(this.x, this.y, this.size * this.life, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.restore();
-        }
-
-        update() {
-            this.x += this.vx;
-            this.y += this.vy;
-            this.vx *= 0.96;
-            this.vy *= 0.96;
-            this.life -= this.decay;
-        }
-    }
-
-    class Butterfly {
-        constructor(x, y) {
-            this.x = x;
-            this.y = y;
-            this.vx = (Math.random() - 0.5) * 2;
-            this.vy = -(Math.random() * 2 + 0.5);
-            this.size = Math.random() * 5 + 5;
-            this.angle = Math.random() * Math.PI * 2;
-            this.flapSpeed = Math.random() * 0.25 + 0.12;
-            this.time = 0;
-            // Warm golden-orange palette
-            const hue = Math.random() * 50 + 25; // 25-75: orange to yellow
-            this.color = `hsl(${hue}, 90%, 65%)`;
-            this.trailColor = `hsl(${hue}, 80%, 50%)`;
-            this.life = 1.0;
-            this.trail = [];
-        }
-
-        draw() {
-            // Trail
-            for (let i = 0; i < this.trail.length; i++) {
-                const t = this.trail[i];
-                ctx.fillStyle = this.trailColor;
-                ctx.globalAlpha = (i / this.trail.length) * 0.15 * this.life;
-                ctx.beginPath();
-                ctx.arc(t.x, t.y, 2, 0, Math.PI * 2);
-                ctx.fill();
-            }
-
-            ctx.save();
-            ctx.translate(this.x, this.y);
-            ctx.rotate(this.angle);
-            ctx.globalAlpha = this.life;
-
-            let flap = Math.abs(Math.sin(this.time)) * this.size;
-
-            // Wing glow
-            ctx.shadowColor = this.color;
-            ctx.shadowBlur = 15 * this.life;
-
-            ctx.fillStyle = this.color;
-            // Left wing
-            ctx.beginPath();
-            ctx.ellipse(-flap * 0.4, 0, flap, this.size * 0.8, -0.2, 0, Math.PI * 2);
-            ctx.fill();
-            // Right wing
-            ctx.beginPath();
-            ctx.ellipse(flap * 0.4, 0, flap, this.size * 0.8, 0.2, 0, Math.PI * 2);
-            ctx.fill();
-
-            // Inner wing pattern
-            ctx.fillStyle = `rgba(255, 255, 200, ${0.3 * this.life})`;
-            ctx.beginPath();
-            ctx.ellipse(-flap * 0.3, 0, flap * 0.5, this.size * 0.4, 0, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.beginPath();
-            ctx.ellipse(flap * 0.3, 0, flap * 0.5, this.size * 0.4, 0, 0, Math.PI * 2);
-            ctx.fill();
-
-            // Body
-            ctx.fillStyle = `rgba(100, 70, 30, ${this.life})`;
-            ctx.beginPath();
-            ctx.ellipse(0, 0, 1.5, this.size * 0.5, 0, 0, Math.PI * 2);
-            ctx.fill();
-
-            ctx.restore();
-        }
-
-        update() {
-            this.trail.push({ x: this.x, y: this.y });
-            if (this.trail.length > 12) this.trail.shift();
-
-            this.x += Math.sin(this.time * 0.4) * 2.5 + this.vx;
-            this.y += this.vy;
-            this.time += this.flapSpeed;
-            this.life -= 0.006;
-            this.angle = Math.atan2(this.vy, Math.sin(this.time * 0.4) * 2.5 + this.vx);
-        }
-    }
-
-    class Petal {
-        constructor(x, y) {
-            this.x = x;
-            this.y = y;
-            this.vx = (Math.random() - 0.5) * 1.5;
-            this.vy = Math.random() * 1.2 + 0.3;
-            this.size = (Math.random() * config.petalBaseSize + config.petalBaseSize * 0.5) * 1.5;
-            this.angle = Math.random() * Math.PI * 2;
-            this.spin = (Math.random() - 0.5) * 0.08;
-            // Warm petal colors: peach, pink, soft orange
-            const hue = Math.random() * 40 + 340; // pinkish
-            this.color = `hsl(${hue % 360}, 80%, 75%)`;
-            this.life = 1.0;
-        }
-
-        draw() {
-            ctx.save();
-            ctx.translate(this.x, this.y);
-            ctx.rotate(this.angle);
-            ctx.globalAlpha = this.life * 0.8;
-            ctx.fillStyle = this.color;
-
-            // Petal shape (more organic than a simple ellipse)
-            ctx.beginPath();
-            ctx.moveTo(0, -this.size);
-            ctx.bezierCurveTo(this.size * 0.8, -this.size * 0.5, this.size * 0.8, this.size * 0.5, 0, this.size);
-            ctx.bezierCurveTo(-this.size * 0.8, this.size * 0.5, -this.size * 0.8, -this.size * 0.5, 0, -this.size);
-            ctx.fill();
-
-            // Vein
-            ctx.strokeStyle = `rgba(255, 255, 255, ${0.2 * this.life})`;
-            ctx.lineWidth = 0.5;
-            ctx.beginPath();
-            ctx.moveTo(0, -this.size * 0.8);
-            ctx.lineTo(0, this.size * 0.8);
-            ctx.stroke();
-
-            ctx.restore();
-        }
-
-        update() {
-            this.x += Math.sin(this.angle + time) * 0.8 + this.vx;
-            this.y += this.vy;
-            this.angle += this.spin;
-            this.life -= 0.004;
-        }
-    }
-
-    function spawnEffect(x, y) {
-        if (Math.random() > 0.35) {
-            butterflies.push(new Butterfly(x, y));
-        } else {
-            for (let i = 0; i < 3; i++) {
-                petals.push(new Petal(x + (Math.random() - 0.5) * 20, y + (Math.random() - 0.5) * 20));
-            }
-        }
-    }
-
-    // ===================
-    //  BACKGROUND STARS / AMBIENT PARTICLES
-    // ===================
-    class AmbientDot {
-        constructor() {
-            this.x = Math.random() * width;
-            this.y = Math.random() * height;
-            this.size = Math.random() * 1.5 + 0.3;
-            this.speed = Math.random() * 0.3 + 0.05;
-            this.phase = Math.random() * Math.PI * 2;
-            this.alpha = Math.random() * 0.3 + 0.05;
-        }
-
-        draw() {
-            let pulse = (Math.sin(time * 2 + this.phase) + 1) * 0.5;
-            ctx.fillStyle = `rgba(255, 220, 160, ${this.alpha * pulse})`;
-            ctx.beginPath();
-            ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
-            ctx.fill();
-        }
-
-        update() {
-            this.y += this.speed;
-            this.x += Math.sin(time + this.phase) * 0.2;
-            if (this.y > height + 5) {
-                this.y = -5;
-                this.x = Math.random() * width;
-            }
-        }
-    }
-
-    let ambientDots = [];
-
-    // ===================
-    //  TEXT RENDERING & PARTICLE INIT
-    // ===================
-    function initCanvas() {
-        width = window.innerWidth;
-        height = window.innerHeight;
-        if (width === 0 || height === 0) {
-            setTimeout(initCanvas, 50);
-            return;
-        }
-
-        canvas.width = width;
-        canvas.height = height;
-        particles = [];
-        butterflies = [];
-        petals = [];
-        sparkles = [];
-
-        // Ambient dots
-        ambientDots = [];
-        const dotCount = Math.floor(width * height / 8000);
-        for (let i = 0; i < dotCount; i++) {
-            ambientDots.push(new AmbientDot());
-        }
-
+    // =====================
+    //  ТЕКСТ -> БӨӨМСИЙН БАЙРЛАЛ
+    // =====================
+    function textToPositions(fontSize) {
         const offscreen = document.createElement('canvas');
-        const octx = offscreen.getContext('2d', { willReadFrequently: true });
         offscreen.width = width;
         offscreen.height = height;
+        const ctx = offscreen.getContext('2d', { willReadFrequently: true });
 
-        // Mongolian poem lines
         const textLines = [
             "ᠮᠥᠩᢈᠡ ᠲᠩᠷᠢ ᠶ᠋ᠢᠨ ᠳᠣᠣᠷ᠎ᠠ ᠮᠢᠩᠭ᠎ᠠ ᠮᠢᠩᠭᠠᠨ ᠬᠠᠪᠤᠷ",
             "ᠮᠣᠩᠭᠣᠯ ᠤ᠋ᠨ ᠰᠠᠶᠢᠬᠠᠨ ᠣᠷᠤᠨ ᠳ᠋ᠤ ᠵᠢᠯ ᠵᠢᠯ ᠳᠡᠯᢉᠡᠷᠡ",
@@ -987,139 +230,361 @@
             "ᠮᠣᠩᠭᠣᠯ ᠤ᠋ᠨ ᠬᠠᠪᠤᠷ ᠠᠶᠢᠯᠴᠢᠯᠠᠨ ᠢᠷᠡᠯ᠎ᠡ"
         ];
 
-        octx.fillStyle = 'white';
-        octx.font = `${config.fontSize}px 'Noto Sans Mongolian', serif`;
-        octx.textAlign = 'left';
-        octx.textBaseline = 'middle';
+        ctx.fillStyle = 'white';
+        ctx.font = `${fontSize}px 'Mongolian Baiti', 'Noto Sans Mongolian', serif`;
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
 
-        // Rotate for vertical Mongolian script (right to left columns)
-        octx.save();
-        octx.rotate(Math.PI / 2);
-
-        let lineHeight = config.fontSize * 1.7;
-        let currentRealX = width - 60;
-        let currentLineIndex = 0;
-
-        while (currentRealX > 30) {
-            let text = textLines[currentLineIndex % textLines.length];
-            octx.fillText(text, 50, -currentRealX);
-            currentLineIndex++;
-            currentRealX -= lineHeight;
+        // Босоо бичиг: 90 градус эргүүлж, баруунаас зүүн тийш
+        ctx.save();
+        ctx.rotate(Math.PI / 2);
+        const lineH = fontSize * 2.0;
+        let colX = width - 60;
+        let lineIdx = 0;
+        while (colX > 30) {
+            ctx.fillText(textLines[lineIdx % textLines.length], 50, -colX);
+            lineIdx++;
+            colX -= lineH;
         }
-        octx.restore();
+        ctx.restore();
 
-        // Scan pixels and create particles
-        const imageData = octx.getImageData(0, 0, width, height);
-        const data = imageData.data;
-
-        // Adaptive step size for performance
-        let step = Math.max(3, Math.floor(width / 450));
-        if (config.fontSize > 40) step += 1;
+        // Пикселүүдийг сканнердах
+        const imgData = ctx.getImageData(0, 0, width, height);
+        const pixels = imgData.data;
+        const positions = [];
+        const step = 2; // Маш нягт - тод бичиг
 
         for (let y = 0; y < height; y += step) {
             for (let x = 0; x < width; x += step) {
-                const index = (y * width + x) * 4;
-                if (data[index + 3] > 128) {
-                    particles.push(new Particle(x, y));
+                if (pixels[(y * width + x) * 4 + 3] > 128) {
+                    positions.push(x, y);
                 }
             }
         }
-
-        document.getElementById('loading').style.opacity = '0';
-
-        // Fade out hint after 5 seconds
-        setTimeout(() => {
-            const hint = document.getElementById('hint');
-            if (hint) hint.style.transition = 'opacity 2s';
-            if (hint) hint.style.opacity = '0';
-        }, 5000);
+        return positions;
     }
 
-    // ===================
-    //  RENDER LOOP
-    // ===================
+    // =====================
+    //  THREE.JS SCENE БЭЛДЭХ
+    // =====================
+    function initScene(positions) {
+        particleCount = positions.length / 2;
+
+        // Scene
+        scene = new THREE.Scene();
+
+        // Orthographic camera (2D шиг харагдана)
+        camera = new THREE.OrthographicCamera(0, width, 0, height, -100, 100);
+        camera.position.z = 1;
+
+        // Renderer
+        renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+        renderer.setSize(width, height);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.setClearColor(0x050a12, 1);
+        document.body.appendChild(renderer.domElement);
+
+        // BufferGeometry - бүх бөөмс нэг draw call-д
+        const geometry = new THREE.BufferGeometry();
+
+        const pos = new Float32Array(particleCount * 3);
+        const basePos = new Float32Array(particleCount * 3);
+        const seeds = new Float32Array(particleCount);
+
+        for (let i = 0; i < particleCount; i++) {
+            const x = positions[i * 2];
+            const y = positions[i * 2 + 1];
+            pos[i * 3] = x;
+            pos[i * 3 + 1] = y;
+            pos[i * 3 + 2] = 0;
+            basePos[i * 3] = x;
+            basePos[i * 3 + 1] = y;
+            basePos[i * 3 + 2] = 0;
+            seeds[i] = Math.random();
+        }
+
+        geometry.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+        geometry.setAttribute('basePosition', new THREE.BufferAttribute(basePos, 3));
+        geometry.setAttribute('seed', new THREE.BufferAttribute(seeds, 1));
+
+        // ShaderMaterial
+        const material = new THREE.ShaderMaterial({
+            uniforms: uniforms,
+            vertexShader: vertexShader,
+            fragmentShader: fragmentShader,
+            transparent: true,
+            depthTest: false,
+            blending: THREE.AdditiveBlending
+        });
+
+        pointsMesh = new THREE.Points(geometry, material);
+        scene.add(pointsMesh);
+
+        console.log(`Бөөмсийн тоо: ${particleCount.toLocaleString()}`);
+    }
+
+    // =====================
+    //  АНИМЕЙШН
+    // =====================
     function animate() {
         requestAnimationFrame(animate);
-        time += 0.015;
-        frameCount++;
+        uniforms.uTime.value = (Date.now() - startTime) * 0.001;
+        uniforms.uMouse.value.set(mouse.x, mouse.y);
+        renderer.render(scene, camera);
+    }
 
-        // Dark background with trail effect
-        ctx.fillStyle = 'rgba(5, 10, 18, 0.25)';
-        ctx.fillRect(0, 0, width, height);
-
-        // Draw ambient dots
-        for (let i = 0; i < ambientDots.length; i++) {
-            ambientDots[i].update();
-            ambientDots[i].draw();
+    // =====================
+    //  ДАХИН БҮТЭЭХ (фонт хэмжээ өөрчлөхөд)
+    // =====================
+    function rebuild(fontSize) {
+        if (pointsMesh) {
+            scene.remove(pointsMesh);
+            pointsMesh.geometry.dispose();
+            pointsMesh.material.dispose();
         }
+        const positions = textToPositions(fontSize);
+        if (positions.length === 0) return;
+        initScene(positions);
+    }
 
-        // Draw main text particles
-        for (let i = 0; i < particles.length; i++) {
-            particles[i].update();
-            particles[i].draw();
-        }
+    // =====================
+    //  UI
+    // =====================
+    document.getElementById('rFontSize').addEventListener('input', e => {
+        clearTimeout(window._rt);
+        window._rt = setTimeout(() => {
+            if (renderer) {
+                document.body.removeChild(renderer.domElement);
+                renderer.dispose();
+            }
+            rebuild(parseInt(e.target.value));
+        }, 300);
+    });
 
-        // Draw sparkles
-        for (let i = sparkles.length - 1; i >= 0; i--) {
-            sparkles[i].update();
-            sparkles[i].draw();
-            if (sparkles[i].life <= 0) sparkles.splice(i, 1);
-        }
+    document.getElementById('rPointSize').addEventListener('input', e => {
+        uniforms.uPointSize.value = parseFloat(e.target.value);
+    });
 
-        // Draw butterflies
-        for (let i = butterflies.length - 1; i >= 0; i--) {
-            butterflies[i].update();
-            butterflies[i].draw();
-            if (butterflies[i].life <= 0) butterflies.splice(i, 1);
-        }
+    document.getElementById('rWave').addEventListener('input', e => {
+        uniforms.uWaveAmp.value = parseFloat(e.target.value) / 10;
+    });
 
-        // Draw petals
-        for (let i = petals.length - 1; i >= 0; i--) {
-            petals[i].update();
-            petals[i].draw();
-            if (petals[i].life <= 0) petals.splice(i, 1);
-        }
+    document.getElementById('rForce').addEventListener('input', e => {
+        uniforms.uMouseRadius.value = parseFloat(e.target.value);
+    });
 
-        // Limit effect counts
-        if (butterflies.length > 30) butterflies.splice(0, butterflies.length - 30);
-        if (petals.length > 60) petals.splice(0, petals.length - 60);
-        if (sparkles.length > 100) sparkles.splice(0, sparkles.length - 100);
+    // Mouse
+    window.addEventListener('mousemove', e => {
+        mouse.x = e.clientX;
+        mouse.y = e.clientY;
+    });
+    window.addEventListener('touchmove', e => {
+        e.preventDefault();
+        mouse.x = e.touches[0].clientX;
+        mouse.y = e.touches[0].clientY;
+    }, { passive: false });
+    window.addEventListener('mouseleave', () => {
+        mouse.x = -9999;
+        mouse.y = -9999;
+    });
 
-        // Subtle vignette
-        if (frameCount === 1 || frameCount % 60 === 0) {
-            drawVignette();
+    // Resize
+    window.addEventListener('resize', () => {
+        clearTimeout(window._rr);
+        window._rr = setTimeout(() => {
+            width = window.innerWidth;
+            height = window.innerHeight;
+            uniforms.uResolution.value.set(width, height);
+            if (renderer) {
+                document.body.removeChild(renderer.domElement);
+                renderer.dispose();
+            }
+            camera = new THREE.OrthographicCamera(0, width, 0, height, -100, 100);
+            camera.position.z = 1;
+            rebuild(parseInt(document.getElementById('rFontSize').value));
+        }, 300);
+    });
+
+    // =====================
+    //  MONGOLIAN AUDIO (Web Audio API)
+    // =====================
+    let audioCtx = null, audioPlaying = false, masterGain = null, audioTimeouts = [];
+
+    const MELODY_PATTERNS = [
+        [0,2,4,3,2,0], [4,5,4,3,2,0], [0,1,3,4,3,1,0], [3,4,5,4,3,2,3]
+    ];
+
+    function _later(fn, ms) {
+        if (!audioPlaying) return;
+        audioTimeouts.push(setTimeout(fn, ms));
+    }
+
+    function toggleAudio() {
+        const btn = document.getElementById('audio-btn');
+        if (!audioCtx) {
+            initAudio();
+            btn.textContent = '♬ Зогсоох';
+            audioPlaying = true;
+        } else if (audioPlaying) {
+            masterGain.gain.linearRampToValueAtTime(0, audioCtx.currentTime + 2);
+            btn.textContent = '♩ Хөгжим';
+            audioPlaying = false;
+            audioTimeouts.forEach(t => clearTimeout(t));
+            audioTimeouts = [];
+        } else {
+            audioPlaying = true;
+            masterGain.gain.linearRampToValueAtTime(0.15, audioCtx.currentTime + 2);
+            btn.textContent = '♬ Зогсоох';
+            scheduleOvertones();
+            scheduleMelody();
         }
     }
 
-    // Vignette overlay (drawn on a separate canvas for performance)
-    let vignetteCanvas = null;
-    function drawVignette() {
-        if (!vignetteCanvas) {
-            vignetteCanvas = document.createElement('canvas');
-            vignetteCanvas.width = width;
-            vignetteCanvas.height = height;
-            const vctx = vignetteCanvas.getContext('2d');
-            const gradient = vctx.createRadialGradient(
-                width / 2, height / 2, height * 0.3,
-                width / 2, height / 2, Math.max(width, height) * 0.7
+    function initAudio() {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        audioCtx = new AC();
+        masterGain = audioCtx.createGain();
+        masterGain.gain.value = 0;
+        masterGain.gain.linearRampToValueAtTime(0.15, audioCtx.currentTime + 3);
+        masterGain.connect(audioCtx.destination);
+
+        // Khoomei drone: D2 sawtooth + bandpass sweep
+        const fund = 73.42;
+        const osc1 = audioCtx.createOscillator();
+        osc1.type = 'sawtooth'; osc1.frequency.value = fund;
+        const osc2 = audioCtx.createOscillator();
+        osc2.type = 'sawtooth'; osc2.frequency.value = fund * 1.002;
+
+        const lp = audioCtx.createBiquadFilter();
+        lp.type = 'lowpass'; lp.frequency.value = 350;
+        const dGain = audioCtx.createGain(); dGain.gain.value = 0.2;
+        osc1.connect(lp); osc2.connect(lp); lp.connect(dGain); dGain.connect(masterGain);
+
+        const bp = audioCtx.createBiquadFilter();
+        bp.type = 'bandpass'; bp.Q.value = 25; bp.frequency.value = fund * 6;
+        const oGain = audioCtx.createGain(); oGain.gain.value = 0.1;
+        osc1.connect(bp); osc2.connect(bp); bp.connect(oGain); oGain.connect(masterGain);
+        osc1.start(); osc2.start();
+
+        // Sweep bandpass
+        const harms = [6,8,9,10,8,12,10,9,8,6];
+        let hi = 0;
+        function sweep() {
+            if (!audioPlaying) return;
+            bp.frequency.exponentialRampToValueAtTime(
+                fund * harms[hi % harms.length], audioCtx.currentTime + 2
             );
-            gradient.addColorStop(0, 'rgba(5, 10, 18, 0)');
-            gradient.addColorStop(1, 'rgba(5, 10, 18, 0.6)');
-            vctx.fillStyle = gradient;
-            vctx.fillRect(0, 0, width, height);
+            hi++;
+            _later(sweep, 3000 + Math.random() * 2000);
         }
-        ctx.drawImage(vignetteCanvas, 0, 0);
+        sweep();
+
+        // Morin Khuur: A2 + E3
+        [110, 164.81].forEach((f, i) => {
+            const o = audioCtx.createOscillator();
+            o.type = 'triangle'; o.frequency.value = f;
+            const fm = audioCtx.createBiquadFilter();
+            fm.type = 'peaking'; fm.frequency.value = f * 3; fm.Q.value = 5; fm.gain.value = 8;
+            const g = audioCtx.createGain(); g.gain.value = i === 0 ? 0.05 : 0.035;
+            const v = audioCtx.createOscillator(); v.frequency.value = 5;
+            const vg = audioCtx.createGain(); vg.gain.value = f * 0.006;
+            v.connect(vg); vg.connect(o.frequency); v.start();
+            o.connect(fm); fm.connect(g); g.connect(masterGain); o.start();
+        });
+
+        // Wind
+        const buf = audioCtx.createBuffer(1, audioCtx.sampleRate * 3, audioCtx.sampleRate);
+        const d = buf.getChannelData(0);
+        let b0=0,b1=0,b2=0,b3=0,b4=0,b5=0,b6=0;
+        for (let i = 0; i < d.length; i++) {
+            const w = Math.random()*2-1;
+            b0=.99886*b0+w*.0555179; b1=.99332*b1+w*.0750759;
+            b2=.969*b2+w*.153852; b3=.8665*b3+w*.3104856;
+            b4=.55*b4+w*.5329522; b5=-.7616*b5-w*.016898;
+            d[i]=(b0+b1+b2+b3+b4+b5+b6+w*.5362)*.04; b6=w*.115926;
+        }
+        const ns = audioCtx.createBufferSource(); ns.buffer = buf; ns.loop = true;
+        const nf = audioCtx.createBiquadFilter(); nf.type = 'bandpass'; nf.frequency.value = 500; nf.Q.value = 0.4;
+        const ng = audioCtx.createGain(); ng.gain.value = 0.01;
+        ns.connect(nf); nf.connect(ng); ng.connect(masterGain); ns.start();
+
+        scheduleOvertones();
+        scheduleMelody();
     }
 
-    // ===================
-    //  START
-    // ===================
+    function scheduleOvertones() {
+        const fund = 73.42;
+        const ov = [6,8,9,10,12,10,9,8].map(h => fund * h);
+        let i = 0;
+        function play() {
+            if (!audioPlaying) return;
+            const f = ov[i % ov.length];
+            const o = audioCtx.createOscillator(); o.type = 'sine'; o.frequency.value = f;
+            const g = audioCtx.createGain(); const t = audioCtx.currentTime; const dur = 2.5 + Math.random()*3;
+            g.gain.setValueAtTime(0, t);
+            g.gain.linearRampToValueAtTime(0.04, t + dur*0.3);
+            g.gain.linearRampToValueAtTime(0, t + dur);
+            o.connect(g); g.connect(masterGain); o.start(t); o.stop(t + dur);
+            i++;
+            _later(play, (dur + Math.random()*1.5) * 1000);
+        }
+        _later(play, 3000);
+    }
+
+    function scheduleMelody() {
+        const notes = [293.66, 329.63, 369.99, 440, 493.88, 587.33, 659.25, 739.99];
+        let pi = 0;
+        function phrase() {
+            if (!audioPlaying) return;
+            const pat = MELODY_PATTERNS[pi % MELODY_PATTERNS.length];
+            let ni = 0;
+            function next() {
+                if (!audioPlaying || ni >= pat.length) {
+                    pi++;
+                    _later(phrase, 5000 + Math.random()*7000);
+                    return;
+                }
+                const f = notes[pat[ni]];
+                const o = audioCtx.createOscillator(); o.type = 'triangle';
+                o.frequency.value = f * 0.97;
+                const t = audioCtx.currentTime;
+                o.frequency.exponentialRampToValueAtTime(f, t + 0.15);
+                const dur = 0.8 + Math.random()*1.5;
+                const g = audioCtx.createGain();
+                g.gain.setValueAtTime(0, t);
+                g.gain.linearRampToValueAtTime(0.035, t + 0.15);
+                g.gain.linearRampToValueAtTime(0, t + dur);
+                o.connect(g); g.connect(masterGain);
+                o.start(t); o.stop(t + dur + 0.1);
+                ni++;
+                _later(next, dur * 1000);
+            }
+            next();
+        }
+        _later(phrase, 8000);
+    }
+
+    // =====================
+    //  ЭХЛҮҮЛЭХ
+    // =====================
     document.fonts.ready.then(() => {
-        initCanvas();
-        animate();
+        const positions = textToPositions(36);
+        if (positions.length > 0) {
+            initScene(positions);
+            animate();
+        }
+        document.getElementById('loading').style.opacity = '0';
+        setTimeout(() => {
+            const h = document.getElementById('hint');
+            if (h) { h.style.transition = 'opacity 2s'; h.style.opacity = '0'; }
+        }, 5000);
     }).catch(() => {
-        initCanvas();
-        animate();
+        const positions = textToPositions(36);
+        if (positions.length > 0) {
+            initScene(positions);
+            animate();
+        }
+        document.getElementById('loading').style.opacity = '0';
     });
     </script>
 </body>
