@@ -1,0 +1,952 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Монгол Бичгийн Интерактив Код</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+Mongolian&display=swap');
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            overflow: hidden;
+            background-color: #050a12;
+            font-family: 'Noto Sans Mongolian', serif;
+            color: #fff;
+            cursor: none;
+        }
+
+        canvas { display: block; }
+
+        /* Custom cursor glow */
+        #cursor-glow {
+            position: fixed;
+            width: 200px;
+            height: 200px;
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 100;
+            background: radial-gradient(circle, rgba(255,200,100,0.08) 0%, rgba(255,150,50,0.03) 40%, transparent 70%);
+            transform: translate(-50%, -50%);
+            transition: opacity 0.3s;
+        }
+
+        /* Title overlay */
+        #title-overlay {
+            position: absolute;
+            top: 20px;
+            right: 30px;
+            writing-mode: vertical-lr;
+            font-family: 'Noto Sans Mongolian', serif;
+            font-size: 18px;
+            color: rgba(255, 220, 160, 0.6);
+            letter-spacing: 4px;
+            text-shadow: 0 0 20px rgba(255, 180, 80, 0.3);
+            pointer-events: none;
+            z-index: 10;
+        }
+
+        /* Audio control */
+        #audio-btn {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            background: rgba(15, 20, 30, 0.6);
+            border: 1px solid rgba(255, 200, 120, 0.2);
+            color: rgba(255, 220, 160, 0.7);
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 13px;
+            cursor: pointer;
+            z-index: 10;
+            backdrop-filter: blur(10px);
+            transition: all 0.3s;
+            font-family: sans-serif;
+        }
+        #audio-btn:hover {
+            background: rgba(25, 30, 45, 0.8);
+            border-color: rgba(255, 200, 120, 0.4);
+            color: rgba(255, 220, 160, 1.0);
+        }
+
+        /* UI Panel */
+        #ui-panel {
+            position: absolute;
+            bottom: 20px;
+            left: 20px;
+            background: rgba(10, 15, 25, 0.7);
+            padding: 18px 24px;
+            border-radius: 12px;
+            border: 1px solid rgba(255, 200, 120, 0.1);
+            backdrop-filter: blur(15px);
+            font-family: sans-serif;
+            z-index: 10;
+        }
+        .control-group {
+            margin-bottom: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            width: 260px;
+        }
+        .control-group:last-child { margin-bottom: 0; }
+        label {
+            font-size: 11px;
+            color: rgba(255, 220, 160, 0.6);
+            letter-spacing: 0.5px;
+        }
+        input[type="range"] {
+            -webkit-appearance: none;
+            width: 120px;
+            height: 3px;
+            background: rgba(255, 200, 120, 0.15);
+            border-radius: 2px;
+            outline: none;
+            cursor: pointer;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 14px;
+            height: 14px;
+            background: rgba(255, 200, 120, 0.8);
+            border-radius: 50%;
+            box-shadow: 0 0 10px rgba(255, 180, 80, 0.4);
+        }
+
+        /* Loading */
+        #loading {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-family: sans-serif;
+            font-size: 14px;
+            color: rgba(255, 220, 160, 0.5);
+            pointer-events: none;
+            transition: opacity 1s;
+            z-index: 20;
+        }
+
+        /* Info hint */
+        #hint {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            font-family: sans-serif;
+            font-size: 11px;
+            color: rgba(255, 220, 160, 0.3);
+            z-index: 10;
+            pointer-events: none;
+        }
+    </style>
+</head>
+<body>
+    <div id="loading">ᠮᠣᠩᠭᠣᠯ ᠪᠢᠴᠢᠭ᠌ ᠠᠴᠢᠶᠠᠯᠠᠵᠤ ᠪᠠᠶᠢᠨ᠎ᠠ...</div>
+    <div id="cursor-glow"></div>
+    <div id="title-overlay">ᠮᠣᠩᠭᠣᠯ ᠪᠢᠴᠢᠭ᠌ ᠦ᠋ᠨ ᠢᠨᠲ᠋ᠧᠷᠠᠺᠲ᠋ᠢᠸ ᠺᠣᠳ᠋</div>
+    <button id="audio-btn" onclick="toggleAudio()">&#9835; Хөгжим тоглуулах</button>
+    <canvas id="canvas"></canvas>
+
+    <div id="ui-panel">
+        <div class="control-group">
+            <label>Текстийн хэмжээ</label>
+            <input type="range" id="textSize" min="18" max="60" value="30">
+        </div>
+        <div class="control-group">
+            <label>Эрвээхэйн тоо</label>
+            <input type="range" id="butterflyRate" min="0" max="100" value="40">
+        </div>
+        <div class="control-group">
+            <label>Дэлбээний хэмжээ</label>
+            <input type="range" id="petalSize" min="1" max="10" value="5">
+        </div>
+        <div class="control-group">
+            <label>Гэрэлтүүлэг</label>
+            <input type="range" id="glowIntensity" min="0" max="100" value="50">
+        </div>
+    </div>
+
+    <div id="hint">Хулганаа хөдөлгөж үзээрэй</div>
+
+    <script>
+    // ============================================================
+    //  МОНГОЛ БИЧГИЙН ИНТЕРАКТИВ КОД
+    //  Interactive Mongolian Calligraphy Particle System
+    // ============================================================
+
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    const cursorGlow = document.getElementById('cursor-glow');
+
+    let width, height;
+    let particles = [];
+    let butterflies = [];
+    let petals = [];
+    let sparkles = [];
+    let time = 0;
+    let frameCount = 0;
+
+    const mouse = { x: -1000, y: -1000, radius: 120, prevX: 0, prevY: 0, speed: 0 };
+
+    // Config
+    const config = {
+        fontSize: 30,
+        butterflyProb: 0.004,
+        petalBaseSize: 5,
+        glowIntensity: 0.5
+    };
+
+    // ===================
+    //  MONGOLIAN WEB AUDIO - Pentatonic ambient drone
+    // ===================
+    let audioCtx = null;
+    let audioPlaying = false;
+    let masterGain = null;
+
+    // Mongolian pentatonic scale: D E F# A B
+    // In Hz: D3=146.83, E3=164.81, F#3=185, A3=220, B3=246.94
+    // D4=293.66, E4=329.63, F#4=370, A4=440, B4=493.88
+    const PENTATONIC = [146.83, 164.81, 185.00, 220.00, 246.94];
+    const PENTATONIC_HIGH = [293.66, 329.63, 370.00, 440.00, 493.88];
+
+    function toggleAudio() {
+        const btn = document.getElementById('audio-btn');
+        if (!audioCtx) {
+            initMongolianAudio();
+            btn.textContent = '♬ Хөгжим зогсоох';
+            audioPlaying = true;
+        } else if (audioPlaying) {
+            masterGain.gain.linearRampToValueAtTime(0, audioCtx.currentTime + 1);
+            btn.textContent = '♩ Хөгжим тоглуулах';
+            audioPlaying = false;
+        } else {
+            masterGain.gain.linearRampToValueAtTime(0.12, audioCtx.currentTime + 1);
+            btn.textContent = '♬ Хөгжим зогсоох';
+            audioPlaying = true;
+        }
+    }
+
+    function initMongolianAudio() {
+        try {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            audioCtx = new AC();
+            masterGain = audioCtx.createGain();
+            masterGain.gain.value = 0;
+            masterGain.gain.linearRampToValueAtTime(0.12, audioCtx.currentTime + 3);
+            masterGain.connect(audioCtx.destination);
+
+            // === Layer 1: Morin Khuur Drone (D3 + A3) ===
+            createDrone(146.83, 'sawtooth', 0.04, 300);   // D3 - low drone
+            createDrone(220.00, 'sawtooth', 0.025, 350);  // A3 - fifth
+            createDrone(110.00, 'sine', 0.03, 200);       // D2 - sub bass
+
+            // === Layer 2: Throat Singing Overtones (Khoomei) ===
+            createOvertone(293.66, 0.015);  // 2nd harmonic
+            createOvertone(440.00, 0.012);  // 3rd harmonic
+            createOvertone(587.33, 0.008);  // 4th harmonic
+            createOvertone(733.00, 0.005);  // 5th harmonic
+            createOvertone(880.00, 0.004);  // 6th harmonic
+
+            // === Layer 3: Wind / Breath texture ===
+            createWindNoise(0.015);
+
+            // === Layer 4: Pentatonic melody (slow, sparse notes) ===
+            scheduleMelody();
+
+        } catch (e) {
+            console.log('Audio not supported:', e);
+        }
+    }
+
+    function createDrone(freq, type, vol, filterFreq) {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        const filter = audioCtx.createBiquadFilter();
+
+        osc.type = type;
+        osc.frequency.value = freq;
+        filter.type = 'lowpass';
+        filter.frequency.value = filterFreq;
+        filter.Q.value = 1;
+        gain.gain.value = vol;
+
+        // Slow vibrato (like bowing)
+        const vibrato = audioCtx.createOscillator();
+        const vibratoGain = audioCtx.createGain();
+        vibrato.frequency.value = 4 + Math.random() * 2; // 4-6 Hz
+        vibratoGain.gain.value = freq * 0.008;
+        vibrato.connect(vibratoGain);
+        vibratoGain.connect(osc.frequency);
+        vibrato.start();
+
+        osc.connect(filter);
+        filter.connect(gain);
+        gain.connect(masterGain);
+        osc.start();
+
+        // Slow filter sweep (breathing feel)
+        const lfo = audioCtx.createOscillator();
+        const lfoGain = audioCtx.createGain();
+        lfo.frequency.value = 0.05 + Math.random() * 0.05;
+        lfoGain.gain.value = filterFreq * 0.5;
+        lfo.connect(lfoGain);
+        lfoGain.connect(filter.frequency);
+        lfo.start();
+    }
+
+    function createOvertone(freq, vol) {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        const filter = audioCtx.createBiquadFilter();
+
+        osc.type = 'sine';
+        osc.frequency.value = freq;
+        filter.type = 'bandpass';
+        filter.frequency.value = freq;
+        filter.Q.value = 30; // Narrow band for overtone clarity
+        gain.gain.value = vol;
+
+        // Slow amplitude modulation (shimmering overtone)
+        const lfo = audioCtx.createOscillator();
+        const lfoGain = audioCtx.createGain();
+        lfo.frequency.value = 0.1 + Math.random() * 0.2;
+        lfoGain.gain.value = vol * 0.8;
+        lfo.connect(lfoGain);
+        lfoGain.connect(gain.gain);
+        lfo.start();
+
+        osc.connect(filter);
+        filter.connect(gain);
+        gain.connect(masterGain);
+        osc.start();
+    }
+
+    function createWindNoise(vol) {
+        // Pink-ish noise using filtered white noise
+        const bufferSize = audioCtx.sampleRate * 4;
+        const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+        const data = buffer.getChannelData(0);
+        let b0=0, b1=0, b2=0, b3=0, b4=0, b5=0, b6=0;
+        for (let i = 0; i < bufferSize; i++) {
+            const white = Math.random() * 2 - 1;
+            b0 = 0.99886 * b0 + white * 0.0555179;
+            b1 = 0.99332 * b1 + white * 0.0750759;
+            b2 = 0.96900 * b2 + white * 0.1538520;
+            b3 = 0.86650 * b3 + white * 0.3104856;
+            b4 = 0.55000 * b4 + white * 0.5329522;
+            b5 = -0.7616 * b5 - white * 0.0168980;
+            data[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362) * 0.05;
+            b6 = white * 0.115926;
+        }
+
+        const noise = audioCtx.createBufferSource();
+        noise.buffer = buffer;
+        noise.loop = true;
+
+        const filter = audioCtx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.value = 600;
+        filter.Q.value = 0.5;
+
+        const gain = audioCtx.createGain();
+        gain.gain.value = vol;
+
+        // Wind gusts
+        const lfo = audioCtx.createOscillator();
+        const lfoGain = audioCtx.createGain();
+        lfo.frequency.value = 0.08;
+        lfoGain.gain.value = vol * 0.7;
+        lfo.connect(lfoGain);
+        lfoGain.connect(gain.gain);
+        lfo.start();
+
+        noise.connect(filter);
+        filter.connect(gain);
+        gain.connect(masterGain);
+        noise.start();
+    }
+
+    function scheduleMelody() {
+        // Play sparse pentatonic notes at random intervals
+        function playNote() {
+            if (!audioPlaying) {
+                setTimeout(playNote, 2000);
+                return;
+            }
+
+            const scale = Math.random() > 0.4 ? PENTATONIC_HIGH : PENTATONIC;
+            const freq = scale[Math.floor(Math.random() * scale.length)];
+
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            const filter = audioCtx.createBiquadFilter();
+
+            osc.type = Math.random() > 0.5 ? 'triangle' : 'sine';
+            osc.frequency.value = freq;
+
+            filter.type = 'lowpass';
+            filter.frequency.value = freq * 3;
+
+            const now = audioCtx.currentTime;
+            const duration = 3 + Math.random() * 5;
+            gain.gain.setValueAtTime(0, now);
+            gain.gain.linearRampToValueAtTime(0.03 + Math.random() * 0.02, now + 0.8);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+            // Gentle pitch bend (like a string being bowed)
+            osc.frequency.setValueAtTime(freq * 0.995, now);
+            osc.frequency.linearRampToValueAtTime(freq, now + 0.3);
+
+            osc.connect(filter);
+            filter.connect(gain);
+            gain.connect(masterGain);
+            osc.start(now);
+            osc.stop(now + duration);
+
+            // Random interval: 3-8 seconds
+            setTimeout(playNote, 3000 + Math.random() * 5000);
+        }
+        playNote();
+    }
+
+    // ===================
+    //  UI BINDINGS
+    // ===================
+    document.getElementById('textSize').addEventListener('input', (e) => {
+        config.fontSize = parseInt(e.target.value);
+        clearTimeout(window._resizeTimer);
+        window._resizeTimer = setTimeout(initCanvas, 300);
+    });
+    document.getElementById('butterflyRate').addEventListener('input', (e) => {
+        config.butterflyProb = parseInt(e.target.value) / 10000;
+    });
+    document.getElementById('petalSize').addEventListener('input', (e) => {
+        config.petalBaseSize = parseInt(e.target.value);
+    });
+    document.getElementById('glowIntensity').addEventListener('input', (e) => {
+        config.glowIntensity = parseInt(e.target.value) / 100;
+    });
+
+    window.addEventListener('resize', () => {
+        clearTimeout(window._resizeTimer);
+        window._resizeTimer = setTimeout(initCanvas, 200);
+    });
+
+    // Mouse tracking
+    window.addEventListener('mousemove', (e) => {
+        mouse.prevX = mouse.x;
+        mouse.prevY = mouse.y;
+        mouse.x = e.clientX;
+        mouse.y = e.clientY;
+        mouse.speed = Math.sqrt((mouse.x - mouse.prevX) ** 2 + (mouse.y - mouse.prevY) ** 2);
+        cursorGlow.style.left = e.clientX + 'px';
+        cursorGlow.style.top = e.clientY + 'px';
+        cursorGlow.style.opacity = '1';
+    });
+
+    window.addEventListener('touchmove', (e) => {
+        e.preventDefault();
+        mouse.prevX = mouse.x;
+        mouse.prevY = mouse.y;
+        mouse.x = e.touches[0].clientX;
+        mouse.y = e.touches[0].clientY;
+        mouse.speed = Math.sqrt((mouse.x - mouse.prevX) ** 2 + (mouse.y - mouse.prevY) ** 2);
+    }, { passive: false });
+
+    window.addEventListener('mouseleave', () => {
+        mouse.x = -1000;
+        mouse.y = -1000;
+        cursorGlow.style.opacity = '0';
+    });
+
+    // ===================
+    //  PARTICLE CLASSES
+    // ===================
+
+    // Color palette - warm gold / amber tones for Mongolian aesthetic
+    const GOLD_COLORS = [
+        [255, 230, 170],  // warm white
+        [255, 210, 140],  // light gold
+        [255, 190, 100],  // gold
+        [240, 170, 80],   // amber
+        [220, 160, 70],   // deep amber
+    ];
+
+    function getParticleColor(x, y) {
+        // Gradient from gold at top to warm white at bottom
+        const ratio = y / height;
+        const idx = Math.floor(ratio * (GOLD_COLORS.length - 1));
+        const c = GOLD_COLORS[Math.min(idx, GOLD_COLORS.length - 1)];
+        return c;
+    }
+
+    class Particle {
+        constructor(x, y) {
+            this.x = x + (Math.random() * 3 - 1.5);
+            this.y = y + (Math.random() * 3 - 1.5);
+            this.baseX = x;
+            this.baseY = y;
+            this.size = Math.random() * 1.8 + 0.8;
+            this.density = (Math.random() * 30) + 5;
+            this.color = getParticleColor(x, y);
+            this.phase = Math.random() * Math.PI * 2; // Individual phase offset
+        }
+
+        draw() {
+            const [r, g, b] = this.color;
+            const glow = config.glowIntensity;
+
+            // Main particle
+            ctx.fillStyle = `rgba(${r}, ${g}, ${b}, 0.95)`;
+            ctx.beginPath();
+            ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Glow effect
+            if (glow > 0.1) {
+                ctx.fillStyle = `rgba(${r}, ${g}, ${b}, ${0.15 * glow})`;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size * 2.5, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        update() {
+            // Calligraphic wave - like ink flowing
+            let waveX = Math.sin(this.baseY * 0.008 + time + this.phase) * 12;
+            waveX += Math.cos(this.baseX * 0.015 + time * 0.6) * 4;
+            let waveY = Math.sin(this.baseX * 0.01 + time * 0.7 + this.phase) * 3;
+
+            let targetX = this.baseX + waveX;
+            let targetY = this.baseY + waveY;
+
+            // Mouse interaction
+            let dx = mouse.x - this.x;
+            let dy = mouse.y - this.y;
+            let distance = Math.sqrt(dx * dx + dy * dy);
+
+            if (distance < mouse.radius) {
+                let force = (mouse.radius - distance) / mouse.radius;
+                let forceX = dx / distance;
+                let forceY = dy / distance;
+
+                // Push particles away with some curl
+                let curl = force * this.density * 2.5;
+                targetX -= forceX * curl;
+                targetY -= forceY * curl;
+
+                // Add rotation for more interesting dispersal
+                targetX += forceY * curl * 0.3;
+                targetY -= forceX * curl * 0.3;
+
+                // Spawn effects based on mouse speed
+                if (Math.random() < config.butterflyProb * (1 + mouse.speed * 0.05)) {
+                    spawnEffect(this.x, this.y);
+                }
+
+                // Spawn sparkles
+                if (Math.random() < 0.01 * (1 + mouse.speed * 0.02)) {
+                    sparkles.push(new Sparkle(this.x, this.y, this.color));
+                }
+            }
+
+            // Smooth spring physics
+            this.x += (targetX - this.x) * 0.06;
+            this.y += (targetY - this.y) * 0.06;
+        }
+    }
+
+    class Sparkle {
+        constructor(x, y, color) {
+            this.x = x;
+            this.y = y;
+            this.vx = (Math.random() - 0.5) * 4;
+            this.vy = (Math.random() - 0.5) * 4;
+            this.size = Math.random() * 2 + 0.5;
+            this.color = color;
+            this.life = 1.0;
+            this.decay = 0.02 + Math.random() * 0.02;
+        }
+
+        draw() {
+            const [r, g, b] = this.color;
+            ctx.save();
+            ctx.globalAlpha = this.life;
+            ctx.fillStyle = `rgb(${Math.min(255, r + 50)}, ${Math.min(255, g + 50)}, ${Math.min(255, b + 50)})`;
+            ctx.shadowColor = `rgba(${r}, ${g}, ${b}, 0.8)`;
+            ctx.shadowBlur = 8;
+            ctx.beginPath();
+            ctx.arc(this.x, this.y, this.size * this.life, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+        }
+
+        update() {
+            this.x += this.vx;
+            this.y += this.vy;
+            this.vx *= 0.96;
+            this.vy *= 0.96;
+            this.life -= this.decay;
+        }
+    }
+
+    class Butterfly {
+        constructor(x, y) {
+            this.x = x;
+            this.y = y;
+            this.vx = (Math.random() - 0.5) * 2;
+            this.vy = -(Math.random() * 2 + 0.5);
+            this.size = Math.random() * 5 + 5;
+            this.angle = Math.random() * Math.PI * 2;
+            this.flapSpeed = Math.random() * 0.25 + 0.12;
+            this.time = 0;
+            // Warm golden-orange palette
+            const hue = Math.random() * 50 + 25; // 25-75: orange to yellow
+            this.color = `hsl(${hue}, 90%, 65%)`;
+            this.trailColor = `hsl(${hue}, 80%, 50%)`;
+            this.life = 1.0;
+            this.trail = [];
+        }
+
+        draw() {
+            // Trail
+            for (let i = 0; i < this.trail.length; i++) {
+                const t = this.trail[i];
+                ctx.fillStyle = this.trailColor;
+                ctx.globalAlpha = (i / this.trail.length) * 0.15 * this.life;
+                ctx.beginPath();
+                ctx.arc(t.x, t.y, 2, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            ctx.save();
+            ctx.translate(this.x, this.y);
+            ctx.rotate(this.angle);
+            ctx.globalAlpha = this.life;
+
+            let flap = Math.abs(Math.sin(this.time)) * this.size;
+
+            // Wing glow
+            ctx.shadowColor = this.color;
+            ctx.shadowBlur = 15 * this.life;
+
+            ctx.fillStyle = this.color;
+            // Left wing
+            ctx.beginPath();
+            ctx.ellipse(-flap * 0.4, 0, flap, this.size * 0.8, -0.2, 0, Math.PI * 2);
+            ctx.fill();
+            // Right wing
+            ctx.beginPath();
+            ctx.ellipse(flap * 0.4, 0, flap, this.size * 0.8, 0.2, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Inner wing pattern
+            ctx.fillStyle = `rgba(255, 255, 200, ${0.3 * this.life})`;
+            ctx.beginPath();
+            ctx.ellipse(-flap * 0.3, 0, flap * 0.5, this.size * 0.4, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.beginPath();
+            ctx.ellipse(flap * 0.3, 0, flap * 0.5, this.size * 0.4, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Body
+            ctx.fillStyle = `rgba(100, 70, 30, ${this.life})`;
+            ctx.beginPath();
+            ctx.ellipse(0, 0, 1.5, this.size * 0.5, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.restore();
+        }
+
+        update() {
+            this.trail.push({ x: this.x, y: this.y });
+            if (this.trail.length > 12) this.trail.shift();
+
+            this.x += Math.sin(this.time * 0.4) * 2.5 + this.vx;
+            this.y += this.vy;
+            this.time += this.flapSpeed;
+            this.life -= 0.006;
+            this.angle = Math.atan2(this.vy, Math.sin(this.time * 0.4) * 2.5 + this.vx);
+        }
+    }
+
+    class Petal {
+        constructor(x, y) {
+            this.x = x;
+            this.y = y;
+            this.vx = (Math.random() - 0.5) * 1.5;
+            this.vy = Math.random() * 1.2 + 0.3;
+            this.size = (Math.random() * config.petalBaseSize + config.petalBaseSize * 0.5) * 1.5;
+            this.angle = Math.random() * Math.PI * 2;
+            this.spin = (Math.random() - 0.5) * 0.08;
+            // Warm petal colors: peach, pink, soft orange
+            const hue = Math.random() * 40 + 340; // pinkish
+            this.color = `hsl(${hue % 360}, 80%, 75%)`;
+            this.life = 1.0;
+        }
+
+        draw() {
+            ctx.save();
+            ctx.translate(this.x, this.y);
+            ctx.rotate(this.angle);
+            ctx.globalAlpha = this.life * 0.8;
+            ctx.fillStyle = this.color;
+
+            // Petal shape (more organic than a simple ellipse)
+            ctx.beginPath();
+            ctx.moveTo(0, -this.size);
+            ctx.bezierCurveTo(this.size * 0.8, -this.size * 0.5, this.size * 0.8, this.size * 0.5, 0, this.size);
+            ctx.bezierCurveTo(-this.size * 0.8, this.size * 0.5, -this.size * 0.8, -this.size * 0.5, 0, -this.size);
+            ctx.fill();
+
+            // Vein
+            ctx.strokeStyle = `rgba(255, 255, 255, ${0.2 * this.life})`;
+            ctx.lineWidth = 0.5;
+            ctx.beginPath();
+            ctx.moveTo(0, -this.size * 0.8);
+            ctx.lineTo(0, this.size * 0.8);
+            ctx.stroke();
+
+            ctx.restore();
+        }
+
+        update() {
+            this.x += Math.sin(this.angle + time) * 0.8 + this.vx;
+            this.y += this.vy;
+            this.angle += this.spin;
+            this.life -= 0.004;
+        }
+    }
+
+    function spawnEffect(x, y) {
+        if (Math.random() > 0.35) {
+            butterflies.push(new Butterfly(x, y));
+        } else {
+            for (let i = 0; i < 3; i++) {
+                petals.push(new Petal(x + (Math.random() - 0.5) * 20, y + (Math.random() - 0.5) * 20));
+            }
+        }
+    }
+
+    // ===================
+    //  BACKGROUND STARS / AMBIENT PARTICLES
+    // ===================
+    class AmbientDot {
+        constructor() {
+            this.x = Math.random() * width;
+            this.y = Math.random() * height;
+            this.size = Math.random() * 1.5 + 0.3;
+            this.speed = Math.random() * 0.3 + 0.05;
+            this.phase = Math.random() * Math.PI * 2;
+            this.alpha = Math.random() * 0.3 + 0.05;
+        }
+
+        draw() {
+            let pulse = (Math.sin(time * 2 + this.phase) + 1) * 0.5;
+            ctx.fillStyle = `rgba(255, 220, 160, ${this.alpha * pulse})`;
+            ctx.beginPath();
+            ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        update() {
+            this.y += this.speed;
+            this.x += Math.sin(time + this.phase) * 0.2;
+            if (this.y > height + 5) {
+                this.y = -5;
+                this.x = Math.random() * width;
+            }
+        }
+    }
+
+    let ambientDots = [];
+
+    // ===================
+    //  TEXT RENDERING & PARTICLE INIT
+    // ===================
+    function initCanvas() {
+        width = window.innerWidth;
+        height = window.innerHeight;
+        if (width === 0 || height === 0) {
+            setTimeout(initCanvas, 50);
+            return;
+        }
+
+        canvas.width = width;
+        canvas.height = height;
+        particles = [];
+        butterflies = [];
+        petals = [];
+        sparkles = [];
+
+        // Ambient dots
+        ambientDots = [];
+        const dotCount = Math.floor(width * height / 8000);
+        for (let i = 0; i < dotCount; i++) {
+            ambientDots.push(new AmbientDot());
+        }
+
+        const offscreen = document.createElement('canvas');
+        const octx = offscreen.getContext('2d', { willReadFrequently: true });
+        offscreen.width = width;
+        offscreen.height = height;
+
+        // Mongolian poem lines
+        const textLines = [
+            "ᠮᠥᠩᢈᠡ ᠲᠩᠷᠢ ᠶ᠋ᠢᠨ ᠳᠣᠣᠷ᠎ᠠ ᠮᠢᠩᠭ᠎ᠠ ᠮᠢᠩᠭᠠᠨ ᠬᠠᠪᠤᠷ",
+            "ᠮᠣᠩᠭᠣᠯ ᠤ᠋ᠨ ᠰᠠᠶᠢᠬᠠᠨ ᠣᠷᠤᠨ ᠳ᠋ᠤ ᠵᠢᠯ ᠵᠢᠯ ᠳᠡᠯᢉᠡᠷᠡ",
+            "ᠡᠩᢈᠡ ᠤᠯᠠᠷᠢᠯ ᠬᠠᠩᠬᠤᠯᠬᠤ ᠳ᠋ᠤ ᢈᠦᠮᠦᠨ ᠦ᠋ ᠰᠡᠳᢈᠢᠯ ᠲᠡᠨᠢᢉᠡᠷ",
+            "ᠡᠪᠡᠰᠦᠨ ᠦ᠋ ᠰᠣᠶᠤᠭ᠎ᠠ ᠨᠣᠭᠤᠭᠠᠷᠠᠬᠤ ᠳ᠋ᠤ ᠮᠣᠷᠢ ᠮᠠᠯ ᠬᠠᠨᠠᠭᠠᠷ",
+            "ᠬᠣᠯᠠᢈᠢ ᠨᠠᠷᠠ ᠣᠶᠢᠷᠠᠳᠴᠤ ᠬᠠᠰ ᠤ᠋ᠨ ᠴᠠᠰᠤ ᠬᠠᠶᠢᠯᠠᠬᠤ ᠳ᠋ᠤ",
+            "ᠬᠠᠭᠤᠴᠢᠨ ᠳᠡᠯᠡᢈᠡᠢ ᠬᠠᠯᠠᠭᠳᠠᠵᠤ ᠬᠠᠮᠤᠭ ᠶᠠᠭᠤᠮ᠎ᠠ ᠰᠢᠨᠡᠳᠡᠨ᠎ᠡ",
+            "ᢈᠥᠷᠦᠰᠦᠨ ᠮᠣᠳᠤ ᠴᠡᠴᠡᢉᠯᠡᠵᠦ ᢈᠡᠦᢈᠡᠳ ᠪᠠᠭᠠᠴᠤᠳ ᠨᠠᠭᠠᠳᠠᢈᠢ ᠳ᠋ᠤ",
+            "ᢈᠥᢉᠰᠢᠨ ᢈᠦᠮᠦᠨ ᠥᠪᠡᠷ ᠢ᠋ ᠪᠡᠨ ᠵᠠᠯᠠᠭᠤ ᠪᠣᠯᠤᠭᠰᠠᠨ ᠰᠢᠭ ᠰᠠᠨᠠᠨ᠎ᠠ",
+            "ᢈᠡᢉᠡᠷ᠎ᠡ ᠶ᠋ᠢᠨ ᠭᠠᠯᠠᠭᠤ ᠠᠶᠢᠯᠴᠢᠯᠠᠨ ᠢᠷᠡᠵᠦ ᠭᠠᠩᠭᠠᠷ ᠭᠤᠩᠭᠠᠷ ᠳᠣᠩᠭᠤᠳᠬᠤ ᠳ᠋ᠤ",
+            "ᢉᠡᠷ ᠲᠦ ᠪᠡᠨ ᠰᠠᠭᠤᠭᠰᠠᠨ ᠮᠠᠯᠴᠢᠨ ᠲᠡᢉᠦᠨ ᠢ᠋ ᠬᠠᠷᠠᠭᠠᠳ ᠤᠶᠠᠷᠠᠨ᠎ᠠ",
+            "ᠬᠠᠵᠠᠭᠤ ᠳ᠋ᠠᢈᠢ ᠠᠭᠤᠯᠠᠨ ᠳ᠋ᠤ ᠭᠣᠷᠤᠬ᠎ᠠ ᠪᠤᠯᠠᠭ ᠬᠣᠷᠵᠢᢉᠢᠨᠠᠨ ᠤᠷᠤᠰᠬᠤ ᠳ᠋ᠤ",
+            "ᠬᠠᠶᠠᠭᠠᠨ ᠳ᠋ᠠᢈᠢ ᠢᠰᠢᢉᠡ ᠬᠤᠷᠠᠭ᠎ᠠ ᠮᠠᠶᠢᠯᠠᠯᠳᠤᠨ ᢈᠥᢉᠵᠢᠮ ᠨᠡᠶᠢᠯᠡᢉᠦᠯᠦᠨ᠎ᠡ",
+            "ᠡᠶᠡᠯᠳᠡᢉ ᠤᠷᠢᠬᠠᠨ ᠠᠮᠢᠰᠬᠤᠯ ᠠᠷᠢᠭᠤᠬᠠᠨ ᠢ᠋ᠶᠠᠷ ᠦᠨᠦᠷᠲᠦᢉᠡᠳ",
+            "ᠡᠷᠲᠡ ᠡᠳᠦᢉᠡ ᠶ᠋ᠢ ᠪᠣᠳᠤᠭᠳᠠᠭᠤᠯᠤᠨ ᠨᠢᠭᠤᠭᠳᠠᠭᠰᠠᠨ ᠰᠡᠳᢈᠢᠯ ᠢ᠋ ᠰᠡᠷᢉᠦᢉᠡᠨ᠎ᠡ",
+            "ᠥᠨᠢᠷ ᠰᠠᠶᠢᠬᠠᠨ ᠲᠥᠯ ᠪᠠᠶᠠᠨ ᠬᠣᠲᠠ ᠶ᠋ᠢ ᠴᠢᠮᠡᢈᠦ ᠳ᠋ᠦ",
+            "ᠥᠯᠦᢉᠡᠢ ᠲᠡᠢ ᠪᠢᠴᠢᠬᠠᠨ ᢈᠡᠦᢈᠡᠳ ᠡᠴᠢᢉᠡ ᠡᢈᠡ ᠪᠡᠨ ᠪᠠᠶᠠᠰᠬᠠᠨ᠎ᠠ",
+            "ᠮᠣᠩᠭᠣᠯ ᠤ᠋ᠨ ᠬᠠᠪᠤᠷ ᠠᠶᠢᠯᠴᠢᠯᠠᠨ ᠢᠷᠡᠯ᠎ᠡ"
+        ];
+
+        octx.fillStyle = 'white';
+        octx.font = `${config.fontSize}px 'Noto Sans Mongolian', serif`;
+        octx.textAlign = 'left';
+        octx.textBaseline = 'middle';
+
+        // Rotate for vertical Mongolian script (right to left columns)
+        octx.save();
+        octx.rotate(Math.PI / 2);
+
+        let lineHeight = config.fontSize * 1.7;
+        let currentRealX = width - 60;
+        let currentLineIndex = 0;
+
+        while (currentRealX > 30) {
+            let text = textLines[currentLineIndex % textLines.length];
+            octx.fillText(text, 50, -currentRealX);
+            currentLineIndex++;
+            currentRealX -= lineHeight;
+        }
+        octx.restore();
+
+        // Scan pixels and create particles
+        const imageData = octx.getImageData(0, 0, width, height);
+        const data = imageData.data;
+
+        // Adaptive step size for performance
+        let step = Math.max(3, Math.floor(width / 450));
+        if (config.fontSize > 40) step += 1;
+
+        for (let y = 0; y < height; y += step) {
+            for (let x = 0; x < width; x += step) {
+                const index = (y * width + x) * 4;
+                if (data[index + 3] > 128) {
+                    particles.push(new Particle(x, y));
+                }
+            }
+        }
+
+        document.getElementById('loading').style.opacity = '0';
+
+        // Fade out hint after 5 seconds
+        setTimeout(() => {
+            const hint = document.getElementById('hint');
+            if (hint) hint.style.transition = 'opacity 2s';
+            if (hint) hint.style.opacity = '0';
+        }, 5000);
+    }
+
+    // ===================
+    //  RENDER LOOP
+    // ===================
+    function animate() {
+        requestAnimationFrame(animate);
+        time += 0.015;
+        frameCount++;
+
+        // Dark background with trail effect
+        ctx.fillStyle = 'rgba(5, 10, 18, 0.25)';
+        ctx.fillRect(0, 0, width, height);
+
+        // Draw ambient dots
+        for (let i = 0; i < ambientDots.length; i++) {
+            ambientDots[i].update();
+            ambientDots[i].draw();
+        }
+
+        // Draw main text particles
+        for (let i = 0; i < particles.length; i++) {
+            particles[i].update();
+            particles[i].draw();
+        }
+
+        // Draw sparkles
+        for (let i = sparkles.length - 1; i >= 0; i--) {
+            sparkles[i].update();
+            sparkles[i].draw();
+            if (sparkles[i].life <= 0) sparkles.splice(i, 1);
+        }
+
+        // Draw butterflies
+        for (let i = butterflies.length - 1; i >= 0; i--) {
+            butterflies[i].update();
+            butterflies[i].draw();
+            if (butterflies[i].life <= 0) butterflies.splice(i, 1);
+        }
+
+        // Draw petals
+        for (let i = petals.length - 1; i >= 0; i--) {
+            petals[i].update();
+            petals[i].draw();
+            if (petals[i].life <= 0) petals.splice(i, 1);
+        }
+
+        // Limit effect counts
+        if (butterflies.length > 30) butterflies.splice(0, butterflies.length - 30);
+        if (petals.length > 60) petals.splice(0, petals.length - 60);
+        if (sparkles.length > 100) sparkles.splice(0, sparkles.length - 100);
+
+        // Subtle vignette
+        if (frameCount === 1 || frameCount % 60 === 0) {
+            drawVignette();
+        }
+    }
+
+    // Vignette overlay (drawn on a separate canvas for performance)
+    let vignetteCanvas = null;
+    function drawVignette() {
+        if (!vignetteCanvas) {
+            vignetteCanvas = document.createElement('canvas');
+            vignetteCanvas.width = width;
+            vignetteCanvas.height = height;
+            const vctx = vignetteCanvas.getContext('2d');
+            const gradient = vctx.createRadialGradient(
+                width / 2, height / 2, height * 0.3,
+                width / 2, height / 2, Math.max(width, height) * 0.7
+            );
+            gradient.addColorStop(0, 'rgba(5, 10, 18, 0)');
+            gradient.addColorStop(1, 'rgba(5, 10, 18, 0.6)');
+            vctx.fillStyle = gradient;
+            vctx.fillRect(0, 0, width, height);
+        }
+        ctx.drawImage(vignetteCanvas, 0, 0);
+    }
+
+    // ===================
+    //  START
+    // ===================
+    document.fonts.ready.then(() => {
+        initCanvas();
+        animate();
+    }).catch(() => {
+        initCanvas();
+        animate();
+    });
+    </script>
+</body>
+</html>
