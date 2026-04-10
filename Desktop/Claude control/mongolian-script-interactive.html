@@ -3,589 +3,434 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Монгол Бичгийн Интерактив Код</title>
+    <title>Монгол Хаврын Шүлэг</title>
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+Mongolian&display=swap');
-        @font-face {
-            font-family: "Mongolian Baiti";
-            src: url("https://db.onlinewebfonts.com/t/cb8d4d30de89efdc96a98761ede26d3d.woff2") format("woff2"),
-                 url("https://db.onlinewebfonts.com/t/cb8d4d30de89efdc96a98761ede26d3d.woff") format("woff");
-            font-display: swap;
-        }
-        * { margin: 0; padding: 0; box-sizing: border-box; }
+
         body {
+            margin: 0;
+            padding: 0;
             overflow: hidden;
-            background: #050a12;
-            font-family: 'Mongolian Baiti', 'Noto Sans Mongolian', serif;
+            background-color: #080c11;
+            font-family: 'Noto Sans Mongolian', sans-serif;
             color: #fff;
         }
-        canvas { display: block; }
-
-        #title-overlay {
-            position: absolute;
-            top: 20px;
-            right: 30px;
-            writing-mode: vertical-lr;
-            font-size: 18px;
-            color: rgba(255, 220, 160, 0.5);
-            letter-spacing: 4px;
-            text-shadow: 0 0 15px rgba(255,180,80,0.3);
-            pointer-events: none;
-            z-index: 10;
+        canvas {
+            display: block;
+            width: 100vw;
+            height: 100vh;
         }
-        #audio-btn {
-            position: absolute;
-            top: 20px;
-            left: 20px;
-            background: rgba(10,15,25,0.6);
-            border: 1px solid rgba(255,200,120,0.2);
-            color: rgba(255,220,160,0.7);
-            padding: 8px 16px;
-            border-radius: 20px;
-            font-size: 13px;
-            cursor: pointer;
-            z-index: 10;
-            backdrop-filter: blur(10px);
-            font-family: sans-serif;
-        }
-        #audio-btn:hover { background: rgba(25,30,45,0.8); color: rgba(255,220,160,1); }
         #ui-panel {
             position: absolute;
             bottom: 20px;
             left: 20px;
-            background: rgba(10,15,25,0.7);
-            padding: 16px 22px;
-            border-radius: 12px;
-            border: 1px solid rgba(255,200,120,0.1);
-            backdrop-filter: blur(15px);
+            background: rgba(15, 20, 25, 0.8);
+            padding: 15px 25px;
+            border-radius: 8px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(5px);
             font-family: sans-serif;
             z-index: 10;
         }
-        .cg { margin-bottom: 12px; display: flex; align-items: center; justify-content: space-between; width: 240px; }
-        .cg:last-child { margin-bottom: 0; }
-        label { font-size: 11px; color: rgba(255,220,160,0.6); }
-        input[type="range"] {
-            -webkit-appearance: none; width: 110px; height: 3px;
-            background: rgba(255,200,120,0.15); border-radius: 2px; cursor: pointer;
+        .control-group {
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            width: 250px;
         }
-        input[type="range"]::-webkit-slider-thumb {
-            -webkit-appearance: none; width: 12px; height: 12px;
-            background: rgba(255,200,120,0.8); border-radius: 50%;
+        .control-group:last-child {
+            margin-bottom: 0;
+        }
+        label {
+            font-size: 12px;
+            color: rgba(255, 255, 255, 0.7);
+        }
+        input[type="range"] {
+            width: 120px;
+            cursor: pointer;
         }
         #loading {
-            position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%);
-            font-size: 14px; color: rgba(255,220,160,0.5);
-            pointer-events: none; transition: opacity 1s; z-index: 20;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
             font-family: sans-serif;
-        }
-        #hint {
-            position: absolute; bottom: 20px; right: 20px;
-            font-size: 11px; color: rgba(255,220,160,0.3);
-            z-index: 10; pointer-events: none; font-family: sans-serif;
+            font-size: 14px;
+            color: rgba(255, 255, 255, 0.5);
+            pointer-events: none;
+            transition: opacity 0.5s;
         }
     </style>
 </head>
 <body>
-    <div id="loading">Ачаалж байна...</div>
-    <div id="title-overlay">ᠮᠣᠩᠭᠣᠯ ᠪᠢᠴᠢᠭ᠌ ᠦ᠋ᠨ ᠢᠨᠲ᠋ᠧᠷᠠᠺᠲ᠋ᠢᠸ ᠺᠣᠳ᠋</div>
-    <button id="audio-btn" onclick="toggleAudio()">&#9835; Хөгжим</button>
+    <div id="loading">Фонт болон системийг ачаалж байна...</div>
+    <canvas id="canvas"></canvas>
 
     <div id="ui-panel">
-        <div class="cg"><label>Фонт хэмжээ</label><input type="range" id="rFontSize" min="20" max="60" value="36"></div>
-        <div class="cg"><label>Бөөмс хэмжээ</label><input type="range" id="rPointSize" min="1" max="8" value="3"></div>
-        <div class="cg"><label>Долгион</label><input type="range" id="rWave" min="0" max="100" value="15"></div>
-        <div class="cg"><label>Хулганы хүч</label><input type="range" id="rForce" min="0" max="200" value="80"></div>
+        <div class="control-group">
+            <label>Текстийн хэмжээ:</label>
+            <input type="range" id="textSize" min="16" max="60" value="28">
+        </div>
+        <div class="control-group">
+            <label>Навчны гаралт:</label>
+            <input type="range" id="leafRate" min="0" max="100" value="80">
+        </div>
+        <div class="control-group">
+            <label>Навчны хэмжээ:</label>
+            <input type="range" id="leafSize" min="5" max="25" value="12">
+        </div>
     </div>
-    <div id="hint">Хулганаа хөдөлгөж үзээрэй</div>
-
-    <!-- Three.js r170 (WebGL) -->
-    <script src="https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.min.js"></script>
 
     <script>
-    // ============================================================
-    //  МОНГОЛ БИЧГИЙН ИНТЕРАКТИВ КОД — Three.js WebGL
-    //  GPU-accelerated particle system
-    // ============================================================
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d', { alpha: false });
 
-    let scene, camera, renderer, pointsMesh;
-    let particleCount = 0;
-    let width = window.innerWidth;
-    let height = window.innerHeight;
-    const mouse = { x: -9999, y: -9999 };
-    let startTime = Date.now();
+        let width, height;
+        let ropes = [];
+        let leaves = [];
 
-    // Uniforms (GPU руу дамжуулах)
-    const uniforms = {
-        uTime:       { value: 0 },
-        uMouse:      { value: new THREE.Vector2(-9999, -9999) },
-        uMouseRadius:{ value: 80.0 },
-        uPointSize:  { value: 3.0 },
-        uWaveAmp:    { value: 2.0 },
-        uResolution: { value: new THREE.Vector2(width, height) }
-    };
+        const mouse = { x: null, y: null, radius: 150 };
+        let time = 0;
 
-    // =====================
-    //  VERTEX SHADER (GPU дээр бөөм бүрийг хөдөлгөнө)
-    // =====================
-    const vertexShader = `
-        uniform float uTime;
-        uniform vec2 uMouse;
-        uniform float uMouseRadius;
-        uniform float uPointSize;
-        uniform float uWaveAmp;
-        uniform vec2 uResolution;
+        const config = {
+            fontSize: 28,
+            leafProb: 0.02,
+            leafBaseSize: 12,
+            gravity: 0.5,
+            friction: 0.92,
+            segmentLength: 20
+        };
 
-        attribute vec3 basePosition;
-        attribute float seed;
+        document.getElementById('textSize').addEventListener('input', (e) => {
+            config.fontSize = parseInt(e.target.value);
+            clearTimeout(window.resizeTimer);
+            window.resizeTimer = setTimeout(initCanvas, 300);
+        });
+        document.getElementById('leafRate').addEventListener('input', (e) => {
+            config.leafProb = parseInt(e.target.value) / 1000;
+        });
+        document.getElementById('leafSize').addEventListener('input', (e) => {
+            config.leafBaseSize = parseInt(e.target.value);
+        });
 
-        varying float vAlpha;
-        varying float vDist;
+        window.addEventListener('resize', () => {
+            clearTimeout(window.resizeTimer);
+            window.resizeTimer = setTimeout(initCanvas, 200);
+        });
 
-        void main() {
-            vec3 base = basePosition;
+        let audioInitialized = false;
+        window.addEventListener('mousemove', (e) => {
+            mouse.x = e.x;
+            mouse.y = e.y;
+            if (!audioInitialized) { initAudio(); audioInitialized = true; }
+        });
+        window.addEventListener('touchmove', (e) => {
+            mouse.x = e.touches[0].clientX;
+            mouse.y = e.touches[0].clientY;
+            if (!audioInitialized) { initAudio(); audioInitialized = true; }
+        });
+        window.addEventListener('mouseleave', () => { mouse.x = null; mouse.y = null; });
 
-            // Маш зөөлөн долгион (бичиг тод хэвээр)
-            float wave = sin(base.y * 0.004 + uTime * 0.8 + seed * 6.28) * uWaveAmp;
-            wave += cos(base.x * 0.006 + uTime * 0.5) * uWaveAmp * 0.3;
-            float waveY = sin(base.x * 0.005 + uTime * 0.6 + seed * 3.14) * uWaveAmp * 0.2;
+        function initAudio() {
+            try {
+                const AudioContext = window.AudioContext || window.webkitAudioContext;
+                const audioCtx = new AudioContext();
+                const osc1 = audioCtx.createOscillator();
+                const osc2 = audioCtx.createOscillator();
+                const filter = audioCtx.createBiquadFilter();
+                const gainNode = audioCtx.createGain();
 
-            vec3 pos = base;
-            pos.x += wave;
-            pos.y += waveY;
+                osc1.type = 'sine'; osc2.type = 'triangle';
+                osc1.frequency.value = 196.00; osc2.frequency.value = 246.94;
+                filter.type = 'lowpass'; filter.frequency.value = 400;
+                gainNode.gain.value = 0.05;
 
-            // Хулганы түлхэлт
-            vec2 mousePos = uMouse;
-            float dist = distance(pos.xy, mousePos);
-            if (dist < uMouseRadius) {
-                float force = (1.0 - dist / uMouseRadius);
-                force = force * force * 60.0; // квадрат хүч
-                vec2 dir = normalize(pos.xy - mousePos);
-                pos.xy += dir * force;
+                osc1.connect(filter); osc2.connect(filter);
+                filter.connect(gainNode); gainNode.connect(audioCtx.destination);
+                osc1.start(); osc2.start();
 
-                // Хулганад ойр бол арай тод гэрэлтэнэ
-                vDist = force;
-            } else {
-                vDist = 0.0;
+                const lfo = audioCtx.createOscillator();
+                lfo.frequency.value = 0.1;
+                const lfoGain = audioCtx.createGain();
+                lfoGain.gain.value = 200;
+                lfo.connect(lfoGain); lfoGain.connect(filter.frequency);
+                lfo.start();
+            } catch (e) { console.log("Аудио дэмжигдсэнгүй."); }
+        }
+
+        // --- ВЕРЛЕТ ИНТЕГРАЦИ ---
+        class Node {
+            constructor(x, y) {
+                this.x = x;
+                this.y = y;
+                this.oldX = x;
+                this.oldY = y;
+            }
+        }
+
+        class RopeColumn {
+            constructor(text, startX, screenHeight, fontSize) {
+                this.baseX = startX;
+                this.nodes = [];
+                this.segments = Math.ceil(screenHeight / config.segmentLength);
+                this.fontSize = fontSize;
+                this.topMargin = fontSize * 2;
+
+                for (let i = 0; i <= this.segments; i++) {
+                    this.nodes.push(new Node(startX, i * config.segmentLength));
+                }
+
+                this.canvas = document.createElement('canvas');
+                this.canvas.width = fontSize * 2;
+                this.canvas.height = (this.segments + 1) * config.segmentLength + this.topMargin;
+                const offCtx = this.canvas.getContext('2d');
+
+                offCtx.fillStyle = '#ffffff';
+                offCtx.font = `${fontSize}px 'Noto Sans Mongolian', sans-serif`;
+                offCtx.textAlign = 'left';
+                offCtx.textBaseline = 'middle';
+                offCtx.translate(fontSize, 0);
+                offCtx.rotate(Math.PI / 2);
+                offCtx.fillText(text, this.topMargin, 0);
             }
 
-            vAlpha = 1.0;
+            update(mouseX, mouseY, radius) {
+                for (let i = 0; i < this.nodes.length; i++) {
+                    let node = this.nodes[i];
+                    let vx = (node.x - node.oldX) * config.friction;
+                    let vy = (node.y - node.oldY) * config.friction;
 
-            // Screen-space projection
-            vec4 mvPos = modelViewMatrix * vec4(pos, 1.0);
-            gl_Position = projectionMatrix * mvPos;
-            gl_PointSize = uPointSize;
-        }
-    `;
+                    node.oldX = node.x;
+                    node.oldY = node.y;
 
-    // =====================
-    //  FRAGMENT SHADER (бөөм бүрийн өнгө, хэлбэр)
-    // =====================
-    const fragmentShader = `
-        varying float vAlpha;
-        varying float vDist;
+                    node.x += vx;
+                    node.y += vy + config.gravity;
 
-        void main() {
-            // Дугуй бөөм
-            float d = length(gl_PointCoord - 0.5);
-            if (d > 0.5) discard;
+                    node.x += Math.sin(time + node.y * 0.01) * 0.5;
 
-            // Зөөлөн ирмэг
-            float alpha = smoothstep(0.5, 0.2, d);
+                    if (mouseX !== null && mouseY !== null) {
+                        let dx = node.x - mouseX;
+                        let dy = node.y - mouseY;
+                        let dist = Math.sqrt(dx * dx + dy * dy);
 
-            // Алтлаг өнгө
-            vec3 baseColor = vec3(1.0, 0.92, 0.75);  // warm gold
-            // Хулганад ойр бол арай цайвар
-            vec3 color = mix(baseColor, vec3(1.0, 0.97, 0.9), vDist * 0.02);
+                        if (dist < radius) {
+                            let force = (radius - dist) / radius;
+                            node.x += (dx / dist) * force * 5;
 
-            gl_FragColor = vec4(color, alpha * vAlpha);
-        }
-    `;
+                            if (Math.random() < config.leafProb) {
+                                leaves.push(new Leaf(node.x, node.y));
+                            }
+                        }
+                    }
+                }
 
-    // =====================
-    //  ТЕКСТ -> БӨӨМСИЙН БАЙРЛАЛ
-    // =====================
-    function textToPositions(fontSize) {
-        const offscreen = document.createElement('canvas');
-        offscreen.width = width;
-        offscreen.height = height;
-        const ctx = offscreen.getContext('2d', { willReadFrequently: true });
+                for (let iter = 0; iter < 5; iter++) {
+                    for (let i = 0; i < this.nodes.length - 1; i++) {
+                        let n1 = this.nodes[i];
+                        let n2 = this.nodes[i + 1];
 
-        const textLines = [
-            "ᠮᠥᠩᢈᠡ ᠲᠩᠷᠢ ᠶ᠋ᠢᠨ ᠳᠣᠣᠷ᠎ᠠ ᠮᠢᠩᠭ᠎ᠠ ᠮᠢᠩᠭᠠᠨ ᠬᠠᠪᠤᠷ",
-            "ᠮᠣᠩᠭᠣᠯ ᠤ᠋ᠨ ᠰᠠᠶᠢᠬᠠᠨ ᠣᠷᠤᠨ ᠳ᠋ᠤ ᠵᠢᠯ ᠵᠢᠯ ᠳᠡᠯᢉᠡᠷᠡ",
-            "ᠡᠩᢈᠡ ᠤᠯᠠᠷᠢᠯ ᠬᠠᠩᠬᠤᠯᠬᠤ ᠳ᠋ᠤ ᢈᠦᠮᠦᠨ ᠦ᠋ ᠰᠡᠳᢈᠢᠯ ᠲᠡᠨᠢᢉᠡᠷ",
-            "ᠡᠪᠡᠰᠦᠨ ᠦ᠋ ᠰᠣᠶᠤᠭ᠎ᠠ ᠨᠣᠭᠤᠭᠠᠷᠠᠬᠤ ᠳ᠋ᠤ ᠮᠣᠷᠢ ᠮᠠᠯ ᠬᠠᠨᠠᠭᠠᠷ",
-            "ᠬᠣᠯᠠᢈᠢ ᠨᠠᠷᠠ ᠣᠶᠢᠷᠠᠳᠴᠤ ᠬᠠᠰ ᠤ᠋ᠨ ᠴᠠᠰᠤ ᠬᠠᠶᠢᠯᠠᠬᠤ ᠳ᠋ᠤ",
-            "ᠬᠠᠭᠤᠴᠢᠨ ᠳᠡᠯᠡᢈᠡᠢ ᠬᠠᠯᠠᠭᠳᠠᠵᠤ ᠬᠠᠮᠤᠭ ᠶᠠᠭᠤᠮ᠎ᠠ ᠰᠢᠨᠡᠳᠡᠨ᠎ᠡ",
-            "ᢈᠥᠷᠦᠰᠦᠨ ᠮᠣᠳᠤ ᠴᠡᠴᠡᢉᠯᠡᠵᠦ ᢈᠡᠦᢈᠡᠳ ᠪᠠᠭᠠᠴᠤᠳ ᠨᠠᠭᠠᠳᠠᢈᠢ ᠳ᠋ᠤ",
-            "ᢈᠥᢉᠰᠢᠨ ᢈᠦᠮᠦᠨ ᠥᠪᠡᠷ ᠢ᠋ ᠪᠡᠨ ᠵᠠᠯᠠᠭᠤ ᠪᠣᠯᠤᠭᠰᠠᠨ ᠰᠢᠭ ᠰᠠᠨᠠᠨ᠎ᠠ",
-            "ᢈᠡᢉᠡᠷ᠎ᠡ ᠶ᠋ᠢᠨ ᠭᠠᠯᠠᠭᠤ ᠠᠶᠢᠯᠴᠢᠯᠠᠨ ᠢᠷᠡᠵᠦ ᠭᠠᠩᠭᠠᠷ ᠭᠤᠩᠭᠠᠷ ᠳᠣᠩᠭᠤᠳᠬᠤ ᠳ᠋ᠤ",
-            "ᢉᠡᠷ ᠲᠦ ᠪᠡᠨ ᠰᠠᠭᠤᠭᠰᠠᠨ ᠮᠠᠯᠴᠢᠨ ᠲᠡᢉᠦᠨ ᠢ᠋ ᠬᠠᠷᠠᠭᠠᠳ ᠤᠶᠠᠷᠠᠨ᠎ᠠ",
-            "ᠬᠠᠵᠠᠭᠤ ᠳ᠋ᠠᢈᠢ ᠠᠭᠤᠯᠠᠨ ᠳ᠋ᠤ ᠭᠣᠷᠤᠬ᠎ᠠ ᠪᠤᠯᠠᠭ ᠬᠣᠷᠵᠢᢉᠢᠨᠠᠨ ᠤᠷᠤᠰᠬᠤ ᠳ᠋ᠤ",
-            "ᠬᠠᠶᠠᠭᠠᠨ ᠳ᠋ᠠᢈᠢ ᠢᠰᠢᢉᠡ ᠬᠤᠷᠠᠭ᠎ᠠ ᠮᠠᠶᠢᠯᠠᠯᠳᠤᠨ ᢈᠥᢉᠵᠢᠮ ᠨᠡᠶᠢᠯᠡᢉᠦᠯᠦᠨ᠎ᠡ",
-            "ᠡᠶᠡᠯᠳᠡᢉ ᠤᠷᠢᠬᠠᠨ ᠠᠮᠢᠰᠬᠤᠯ ᠠᠷᠢᠭᠤᠬᠠᠨ ᠢ᠋ᠶᠠᠷ ᠦᠨᠦᠷᠲᠦᢉᠡᠳ",
-            "ᠡᠷᠲᠡ ᠡᠳᠦᢉᠡ ᠶ᠋ᠢ ᠪᠣᠳᠤᠭᠳᠠᠭᠤᠯᠤᠨ ᠨᠢᠭᠤᠭᠳᠠᠭᠰᠠᠨ ᠰᠡᠳᢈᠢᠯ ᠢ᠋ ᠰᠡᠷᢉᠦᢉᠡᠨ᠎ᠡ",
-            "ᠥᠨᠢᠷ ᠰᠠᠶᠢᠬᠠᠨ ᠲᠥᠯ ᠪᠠᠶᠠᠨ ᠬᠣᠲᠠ ᠶ᠋ᠢ ᠴᠢᠮᠡᢈᠦ ᠳ᠋ᠦ",
-            "ᠥᠯᠦᢉᠡᠢ ᠲᠡᠢ ᠪᠢᠴᠢᠬᠠᠨ ᢈᠡᠦᢈᠡᠳ ᠡᠴᠢᢉᠡ ᠡᢈᠡ ᠪᠡᠨ ᠪᠠᠶᠠᠰᠬᠠᠨ᠎ᠠ",
-            "ᠮᠣᠩᠭᠣᠯ ᠤ᠋ᠨ ᠬᠠᠪᠤᠷ ᠠᠶᠢᠯᠴᠢᠯᠠᠨ ᠢᠷᠡᠯ᠎ᠡ"
-        ];
+                        let dx = n2.x - n1.x;
+                        let dy = n2.y - n1.y;
+                        let dist = Math.sqrt(dx * dx + dy * dy);
+                        let diff = config.segmentLength - dist;
+                        let percent = (diff / dist) / 2;
 
-        ctx.fillStyle = 'white';
-        ctx.font = `${fontSize}px 'Mongolian Baiti', 'Noto Sans Mongolian', serif`;
-        ctx.textAlign = 'left';
-        ctx.textBaseline = 'middle';
+                        let offsetX = dx * percent;
+                        let offsetY = dy * percent;
 
-        // Босоо бичиг: 90 градус эргүүлж, баруунаас зүүн тийш
-        ctx.save();
-        ctx.rotate(Math.PI / 2);
-        const lineH = fontSize * 2.0;
-        let colX = width - 60;
-        let lineIdx = 0;
-        while (colX > 30) {
-            ctx.fillText(textLines[lineIdx % textLines.length], 50, -colX);
-            lineIdx++;
-            colX -= lineH;
-        }
-        ctx.restore();
+                        if (i !== 0) {
+                            n1.x -= offsetX;
+                            n1.y -= offsetY;
+                        }
+                        n2.x += offsetX;
+                        n2.y += offsetY;
+                    }
+                    this.nodes[0].x = this.baseX;
+                    this.nodes[0].y = 0;
+                }
+            }
 
-        // Пикселүүдийг сканнердах
-        const imgData = ctx.getImageData(0, 0, width, height);
-        const pixels = imgData.data;
-        const positions = [];
-        const step = 2; // Маш нягт - тод бичиг
+            draw(ctx) {
+                for (let i = 0; i < this.nodes.length - 1; i++) {
+                    let n1 = this.nodes[i];
+                    let n2 = this.nodes[i + 1];
 
-        for (let y = 0; y < height; y += step) {
-            for (let x = 0; x < width; x += step) {
-                if (pixels[(y * width + x) * 4 + 3] > 128) {
-                    positions.push(x, y);
+                    let dx = n2.x - n1.x;
+                    let dy = n2.y - n1.y;
+                    let dist = Math.sqrt(dx * dx + dy * dy);
+                    let angle = Math.atan2(dy, dx) - Math.PI / 2;
+
+                    ctx.save();
+                    ctx.translate(n1.x, n1.y);
+                    ctx.rotate(angle);
+
+                    let sliceY = i * config.segmentLength;
+                    ctx.drawImage(
+                        this.canvas,
+                        0, sliceY, this.canvas.width, config.segmentLength,
+                        -this.canvas.width / 2, 0, this.canvas.width, dist + 1.5
+                    );
+
+                    ctx.restore();
                 }
             }
         }
-        return positions;
-    }
 
-    // =====================
-    //  THREE.JS SCENE БЭЛДЭХ
-    // =====================
-    function initScene(positions) {
-        particleCount = positions.length / 2;
+        // --- НАВЧ ---
+        class Leaf {
+            constructor(x, y) {
+                this.x = x;
+                this.y = y;
+                this.vx = (Math.random() - 0.5) * 4;
+                this.vy = Math.random() * 2 + 2;
+                this.size = (Math.random() * config.leafBaseSize + config.leafBaseSize / 2);
+                this.angle = Math.random() * Math.PI * 2;
+                this.spin = (Math.random() - 0.5) * 0.2;
 
-        // Scene
-        scene = new THREE.Scene();
-
-        // Orthographic camera (2D шиг харагдана)
-        camera = new THREE.OrthographicCamera(0, width, 0, height, -100, 100);
-        camera.position.z = 1;
-
-        // Renderer
-        renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-        renderer.setSize(width, height);
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-        renderer.setClearColor(0x050a12, 1);
-        document.body.appendChild(renderer.domElement);
-
-        // BufferGeometry - бүх бөөмс нэг draw call-д
-        const geometry = new THREE.BufferGeometry();
-
-        const pos = new Float32Array(particleCount * 3);
-        const basePos = new Float32Array(particleCount * 3);
-        const seeds = new Float32Array(particleCount);
-
-        for (let i = 0; i < particleCount; i++) {
-            const x = positions[i * 2];
-            const y = positions[i * 2 + 1];
-            pos[i * 3] = x;
-            pos[i * 3 + 1] = y;
-            pos[i * 3 + 2] = 0;
-            basePos[i * 3] = x;
-            basePos[i * 3 + 1] = y;
-            basePos[i * 3 + 2] = 0;
-            seeds[i] = Math.random();
-        }
-
-        geometry.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-        geometry.setAttribute('basePosition', new THREE.BufferAttribute(basePos, 3));
-        geometry.setAttribute('seed', new THREE.BufferAttribute(seeds, 1));
-
-        // ShaderMaterial
-        const material = new THREE.ShaderMaterial({
-            uniforms: uniforms,
-            vertexShader: vertexShader,
-            fragmentShader: fragmentShader,
-            transparent: true,
-            depthTest: false,
-            blending: THREE.AdditiveBlending
-        });
-
-        pointsMesh = new THREE.Points(geometry, material);
-        scene.add(pointsMesh);
-
-        console.log(`Бөөмсийн тоо: ${particleCount.toLocaleString()}`);
-    }
-
-    // =====================
-    //  АНИМЕЙШН
-    // =====================
-    function animate() {
-        requestAnimationFrame(animate);
-        uniforms.uTime.value = (Date.now() - startTime) * 0.001;
-        uniforms.uMouse.value.set(mouse.x, mouse.y);
-        renderer.render(scene, camera);
-    }
-
-    // =====================
-    //  ДАХИН БҮТЭЭХ (фонт хэмжээ өөрчлөхөд)
-    // =====================
-    function rebuild(fontSize) {
-        if (pointsMesh) {
-            scene.remove(pointsMesh);
-            pointsMesh.geometry.dispose();
-            pointsMesh.material.dispose();
-        }
-        const positions = textToPositions(fontSize);
-        if (positions.length === 0) return;
-        initScene(positions);
-    }
-
-    // =====================
-    //  UI
-    // =====================
-    document.getElementById('rFontSize').addEventListener('input', e => {
-        clearTimeout(window._rt);
-        window._rt = setTimeout(() => {
-            if (renderer) {
-                document.body.removeChild(renderer.domElement);
-                renderer.dispose();
+                const palettes = [
+                    `hsl(50, 90%, 60%)`,
+                    `hsl(30, 90%, 55%)`,
+                    `hsl(120, 70%, 45%)`,
+                    `hsl(100, 50%, 65%)`
+                ];
+                this.color = palettes[Math.floor(Math.random() * palettes.length)];
+                this.life = 1.0;
             }
-            rebuild(parseInt(e.target.value));
-        }, 300);
-    });
 
-    document.getElementById('rPointSize').addEventListener('input', e => {
-        uniforms.uPointSize.value = parseFloat(e.target.value);
-    });
+            draw(ctx) {
+                ctx.save();
+                ctx.translate(this.x, this.y);
+                ctx.rotate(this.angle);
+                ctx.fillStyle = this.color;
+                ctx.globalAlpha = this.life;
 
-    document.getElementById('rWave').addEventListener('input', e => {
-        uniforms.uWaveAmp.value = parseFloat(e.target.value) / 10;
-    });
+                ctx.beginPath();
+                ctx.moveTo(0, -this.size);
+                ctx.quadraticCurveTo(this.size/1.5, 0, 0, this.size);
+                ctx.quadraticCurveTo(-this.size/1.5, 0, 0, -this.size);
+                ctx.fill();
 
-    document.getElementById('rForce').addEventListener('input', e => {
-        uniforms.uMouseRadius.value = parseFloat(e.target.value);
-    });
+                ctx.restore();
+            }
 
-    // Mouse
-    window.addEventListener('mousemove', e => {
-        mouse.x = e.clientX;
-        mouse.y = e.clientY;
-    });
-    window.addEventListener('touchmove', e => {
-        e.preventDefault();
-        mouse.x = e.touches[0].clientX;
-        mouse.y = e.touches[0].clientY;
-    }, { passive: false });
-    window.addEventListener('mouseleave', () => {
-        mouse.x = -9999;
-        mouse.y = -9999;
-    });
+            update() {
+                this.x += Math.sin(this.angle) * 2 + this.vx;
+                this.y += this.vy;
+                this.angle += this.spin;
+                this.life -= 0.005;
+            }
+        }
 
-    // Resize
-    window.addEventListener('resize', () => {
-        clearTimeout(window._rr);
-        window._rr = setTimeout(() => {
+        function initCanvas() {
             width = window.innerWidth;
             height = window.innerHeight;
-            uniforms.uResolution.value.set(width, height);
-            if (renderer) {
-                document.body.removeChild(renderer.domElement);
-                renderer.dispose();
+
+            if (width === 0 || height === 0) {
+                setTimeout(initCanvas, 50);
+                return;
             }
-            camera = new THREE.OrthographicCamera(0, width, 0, height, -100, 100);
-            camera.position.z = 1;
-            rebuild(parseInt(document.getElementById('rFontSize').value));
-        }, 300);
-    });
 
-    // =====================
-    //  MONGOLIAN AUDIO (Web Audio API)
-    // =====================
-    let audioCtx = null, audioPlaying = false, masterGain = null, audioTimeouts = [];
+            canvas.width = width;
+            canvas.height = height;
+            ropes = [];
+            leaves = [];
 
-    const MELODY_PATTERNS = [
-        [0,2,4,3,2,0], [4,5,4,3,2,0], [0,1,3,4,3,1,0], [3,4,5,4,3,2,3]
-    ];
+            const textLines = [
+                "ᠮᠥᠩᢈᠡ ᠲᠩᠷᠢ ᠶ᠋ᠢᠨ ᠳᠣᠣᠷ᠎ᠠ ᠮᠢᠩᠭ᠎ᠠ ᠮᠢᠩᠭᠠᠨ ᠬᠠᠪᠤᠷ",
+                "ᠮᠣᠩᠭᠣᠯ ᠤ᠋ᠨ ᠰᠠᠶᠢᠬᠠᠨ ᠣᠷᠤᠨ ᠳ᠋ᠤ ᠵᠢᠯ ᠵᠢᠯ ᠳᠡᠯᢉᠡᠷᠡ",
+                "ᠡᠩᢈᠡ ᠤᠯᠠᠷᠢᠯ ᠬᠠᠩᠬᠤᠯᠬᠤ ᠳ᠋ᠤ ᢈᠦᠮᠦᠨ ᠦ᠋ ᠰᠡᠳᢈᠢᠯ ᠲᠡᠨᠢᢉᠡᠷ",
+                "ᠡᠪᠡᠰᠦᠨ ᠦ᠋ ᠰᠣᠶᠤᠭ᠎ᠠ ᠨᠣᠭᠤᠭᠠᠷᠠᠬᠤ ᠳ᠋ᠤ ᠮᠣᠷᠢ ᠮᠠᠯ ᠬᠠᠨᠠᠭᠠᠷ",
+                "ᠬᠣᠯᠠᢈᠢ ᠨᠠᠷᠠ ᠣᠶᠢᠷᠠᠳᠴᠤ ᠬᠠᠰ ᠤ᠋ᠨ ᠴᠠᠰᠤ ᠬᠠᠶᠢᠯᠠᠬᠤ ᠳ᠋ᠤ",
+                "ᠬᠠᠭᠤᠴᠢᠨ ᠳᠡᠯᠡᢈᠡᠢ ᠬᠠᠯᠠᠭᠳᠠᠵᠤ ᠬᠠᠮᠤᠭ ᠶᠠᠭᠤᠮ᠎ᠠ ᠰᠢᠨᠡᠳᠡᠨ᠎ᠡ",
+                "ᢈᠥᠷᠦᠰᠦᠨ ᠮᠣᠳᠤ ᠴᠡᠴᠡᢉᠯᠡᠵᠦ ᢈᠡᠦᢈᠡᠳ ᠪᠠᠭᠠᠴᠤᠳ ᠨᠠᠭᠠᠳᠠᢈᠢ ᠳ᠋ᠤ",
+                "ᢈᠥᢉᠰᠢᠨ ᢈᠦᠮᠦᠨ ᠥᠪᠡᠷ ᠢ᠋ ᠪᠡᠨ ᠵᠠᠯᠠᠭᠤ ᠪᠣᠯᠤᠭᠰᠠᠨ ᠰᠢᠭ ᠰᠠᠨᠠᠨ᠎ᠠ",
+                "ᢈᠡᢉᠡᠷ᠎ᠡ ᠶ᠋ᠢᠨ ᠭᠠᠯᠠᠭᠤ ᠠᠶᠢᠯᠴᠢᠯᠠᠨ ᠢᠷᠡᠵᠦ ᠭᠠᠩᠭᠠᠷ ᠭᠤᠩᠭᠠᠷ ᠳᠣᠩᠭᠤᠳᠬᠤ ᠳ᠋ᠤ",
+                "ᢉᠡᠷ ᠲᠦ ᠪᠡᠨ ᠰᠠᠭᠤᠭᠰᠠᠨ ᠮᠠᠯᠴᠢᠨ ᠲᠡᢉᠦᠨ ᠢ᠋ ᠬᠠᠷᠠᠭᠠᠳ ᠤᠶᠠᠷᠠᠨ᠎ᠠ",
+                "ᠬᠠᠵᠠᠭᠤ ᠳ᠋ᠠᢈᠢ ᠠᠭᠤᠯᠠᠨ ᠳ᠋ᠤ ᠭᠣᠷᠤᠬ᠎ᠠ ᠪᠤᠯᠠᠭ ᠬᠣᠷᠵᠢᢉᠢᠨᠠᠨ ᠤᠷᠤᠰᠬᠤ ᠳ᠋ᠤ",
+                "ᠬᠠᠶᠠᠭᠠᠨ ᠳ᠋ᠠᢈᠢ ᠢᠰᠢᢉᠡ ᠬᠤᠷᠠᠭ᠎ᠠ ᠮᠠᠶᠢᠯᠠᠯᠳᠤᠨ ᢈᠥᢉᠵᠢᠮ ᠨᠡᠶᠢᠯᠡᢉᠦᠯᠦᠨ᠎ᠡ",
+                "ᠡᠶᠡᠯᠳᠡᢉ ᠤᠷᠢᠬᠠᠨ ᠠᠮᠢᠰᠬᠤᠯ ᠠᠷᠢᠭᠤᠬᠠᠨ ᠢ᠋ᠶᠠᠷ ᠦᠨᠦᠷᠲᠦᢉᠡᠳ",
+                "ᠡᠷᠲᠡ ᠡᠳᠦᢉᠡ ᠶ᠋ᠢ ᠪᠣᠳᠤᠭᠳᠠᠭᠤᠯᠤᠨ ᠨᠢᠭᠤᠭᠳᠠᠭᠰᠠᠨ ᠰᠡᠳᢈᠢᠯ ᠢ᠋ ᠰᠡᠷᢉᠦᢉᠡᠨ᠎ᠡ",
+                "ᠥᠨᠢᠷ ᠰᠠᠶᠢᠬᠠᠨ ᠲᠥᠯ ᠪᠠᠶᠠᠨ ᠬᠣᠲᠠ ᠶ᠋ᠢ ᠴᠢᠮᠡᢈᠦ ᠳ᠋ᠦ",
+                "ᠥᠯᠦᢉᠡᠢ ᠲᠡᠢ ᠪᠢᠴᠢᠬᠠᠨ ᢈᠡᠦᢈᠡᠳ ᠡᠴᠢᢉᠡ ᠡᢈᠡ ᠪᠡᠨ ᠪᠠᠶᠠᠰᠬᠠᠨ᠎ᠠ",
+                "ᠮᠣᠩᠭᠣᠯ ᠤ᠋ᠨ ᠬᠠᠪᠤᠷ ᠠᠶᠢᠯᠴᠢᠯᠠᠨ ᠢᠷᠡᠯ᠎ᠡ"
+            ];
 
-    function _later(fn, ms) {
-        if (!audioPlaying) return;
-        audioTimeouts.push(setTimeout(fn, ms));
-    }
+            let lineSpacing = config.fontSize * 1.6;
+            let currentX = width - 50;
+            let currentLineIndex = 0;
 
-    function toggleAudio() {
-        const btn = document.getElementById('audio-btn');
-        if (!audioCtx) {
-            initAudio();
-            btn.textContent = '♬ Зогсоох';
-            audioPlaying = true;
-        } else if (audioPlaying) {
-            masterGain.gain.linearRampToValueAtTime(0, audioCtx.currentTime + 2);
-            btn.textContent = '♩ Хөгжим';
-            audioPlaying = false;
-            audioTimeouts.forEach(t => clearTimeout(t));
-            audioTimeouts = [];
-        } else {
-            audioPlaying = true;
-            masterGain.gain.linearRampToValueAtTime(0.15, audioCtx.currentTime + 2);
-            btn.textContent = '♬ Зогсоох';
-            scheduleOvertones();
-            scheduleMelody();
+            while (currentX > 0) {
+                let text = textLines[currentLineIndex % textLines.length];
+                ropes.push(new RopeColumn(text, currentX, height, config.fontSize));
+                currentLineIndex++;
+                currentX -= lineSpacing;
+            }
+
+            document.getElementById('loading').style.opacity = '0';
         }
-    }
 
-    function initAudio() {
-        const AC = window.AudioContext || window.webkitAudioContext;
-        audioCtx = new AC();
-        masterGain = audioCtx.createGain();
-        masterGain.gain.value = 0;
-        masterGain.gain.linearRampToValueAtTime(0.15, audioCtx.currentTime + 3);
-        masterGain.connect(audioCtx.destination);
+        function solveMeshConstraints() {
+            let lineSpacing = config.fontSize * 1.6;
+            for (let i = 0; i < ropes.length - 1; i++) {
+                let ropeA = ropes[i];
+                let ropeB = ropes[i + 1];
+                let minLength = Math.min(ropeA.nodes.length, ropeB.nodes.length);
 
-        // Khoomei drone: D2 sawtooth + bandpass sweep
-        const fund = 73.42;
-        const osc1 = audioCtx.createOscillator();
-        osc1.type = 'sawtooth'; osc1.frequency.value = fund;
-        const osc2 = audioCtx.createOscillator();
-        osc2.type = 'sawtooth'; osc2.frequency.value = fund * 1.002;
+                for (let j = 1; j < minLength; j++) {
+                    let nA = ropeA.nodes[j];
+                    let nB = ropeB.nodes[j];
 
-        const lp = audioCtx.createBiquadFilter();
-        lp.type = 'lowpass'; lp.frequency.value = 350;
-        const dGain = audioCtx.createGain(); dGain.gain.value = 0.2;
-        osc1.connect(lp); osc2.connect(lp); lp.connect(dGain); dGain.connect(masterGain);
+                    let dx = nA.x - nB.x;
+                    let dy = nA.y - nB.y;
+                    let dist = Math.sqrt(dx * dx + dy * dy);
+                    let diff = lineSpacing - dist;
+                    let percent = (diff / dist) * 0.05;
 
-        const bp = audioCtx.createBiquadFilter();
-        bp.type = 'bandpass'; bp.Q.value = 25; bp.frequency.value = fund * 6;
-        const oGain = audioCtx.createGain(); oGain.gain.value = 0.1;
-        osc1.connect(bp); osc2.connect(bp); bp.connect(oGain); oGain.connect(masterGain);
-        osc1.start(); osc2.start();
+                    let offsetX = dx * percent;
+                    let offsetY = dy * percent;
 
-        // Sweep bandpass
-        const harms = [6,8,9,10,8,12,10,9,8,6];
-        let hi = 0;
-        function sweep() {
-            if (!audioPlaying) return;
-            bp.frequency.exponentialRampToValueAtTime(
-                fund * harms[hi % harms.length], audioCtx.currentTime + 2
-            );
-            hi++;
-            _later(sweep, 3000 + Math.random() * 2000);
-        }
-        sweep();
-
-        // Morin Khuur: A2 + E3
-        [110, 164.81].forEach((f, i) => {
-            const o = audioCtx.createOscillator();
-            o.type = 'triangle'; o.frequency.value = f;
-            const fm = audioCtx.createBiquadFilter();
-            fm.type = 'peaking'; fm.frequency.value = f * 3; fm.Q.value = 5; fm.gain.value = 8;
-            const g = audioCtx.createGain(); g.gain.value = i === 0 ? 0.05 : 0.035;
-            const v = audioCtx.createOscillator(); v.frequency.value = 5;
-            const vg = audioCtx.createGain(); vg.gain.value = f * 0.006;
-            v.connect(vg); vg.connect(o.frequency); v.start();
-            o.connect(fm); fm.connect(g); g.connect(masterGain); o.start();
-        });
-
-        // Wind
-        const buf = audioCtx.createBuffer(1, audioCtx.sampleRate * 3, audioCtx.sampleRate);
-        const d = buf.getChannelData(0);
-        let b0=0,b1=0,b2=0,b3=0,b4=0,b5=0,b6=0;
-        for (let i = 0; i < d.length; i++) {
-            const w = Math.random()*2-1;
-            b0=.99886*b0+w*.0555179; b1=.99332*b1+w*.0750759;
-            b2=.969*b2+w*.153852; b3=.8665*b3+w*.3104856;
-            b4=.55*b4+w*.5329522; b5=-.7616*b5-w*.016898;
-            d[i]=(b0+b1+b2+b3+b4+b5+b6+w*.5362)*.04; b6=w*.115926;
-        }
-        const ns = audioCtx.createBufferSource(); ns.buffer = buf; ns.loop = true;
-        const nf = audioCtx.createBiquadFilter(); nf.type = 'bandpass'; nf.frequency.value = 500; nf.Q.value = 0.4;
-        const ng = audioCtx.createGain(); ng.gain.value = 0.01;
-        ns.connect(nf); nf.connect(ng); ng.connect(masterGain); ns.start();
-
-        scheduleOvertones();
-        scheduleMelody();
-    }
-
-    function scheduleOvertones() {
-        const fund = 73.42;
-        const ov = [6,8,9,10,12,10,9,8].map(h => fund * h);
-        let i = 0;
-        function play() {
-            if (!audioPlaying) return;
-            const f = ov[i % ov.length];
-            const o = audioCtx.createOscillator(); o.type = 'sine'; o.frequency.value = f;
-            const g = audioCtx.createGain(); const t = audioCtx.currentTime; const dur = 2.5 + Math.random()*3;
-            g.gain.setValueAtTime(0, t);
-            g.gain.linearRampToValueAtTime(0.04, t + dur*0.3);
-            g.gain.linearRampToValueAtTime(0, t + dur);
-            o.connect(g); g.connect(masterGain); o.start(t); o.stop(t + dur);
-            i++;
-            _later(play, (dur + Math.random()*1.5) * 1000);
-        }
-        _later(play, 3000);
-    }
-
-    function scheduleMelody() {
-        const notes = [293.66, 329.63, 369.99, 440, 493.88, 587.33, 659.25, 739.99];
-        let pi = 0;
-        function phrase() {
-            if (!audioPlaying) return;
-            const pat = MELODY_PATTERNS[pi % MELODY_PATTERNS.length];
-            let ni = 0;
-            function next() {
-                if (!audioPlaying || ni >= pat.length) {
-                    pi++;
-                    _later(phrase, 5000 + Math.random()*7000);
-                    return;
+                    nA.x += offsetX; nA.y += offsetY;
+                    nB.x -= offsetX; nB.y -= offsetY;
                 }
-                const f = notes[pat[ni]];
-                const o = audioCtx.createOscillator(); o.type = 'triangle';
-                o.frequency.value = f * 0.97;
-                const t = audioCtx.currentTime;
-                o.frequency.exponentialRampToValueAtTime(f, t + 0.15);
-                const dur = 0.8 + Math.random()*1.5;
-                const g = audioCtx.createGain();
-                g.gain.setValueAtTime(0, t);
-                g.gain.linearRampToValueAtTime(0.035, t + 0.15);
-                g.gain.linearRampToValueAtTime(0, t + dur);
-                o.connect(g); g.connect(masterGain);
-                o.start(t); o.stop(t + dur + 0.1);
-                ni++;
-                _later(next, dur * 1000);
             }
-            next();
         }
-        _later(phrase, 8000);
-    }
 
-    // =====================
-    //  ЭХЛҮҮЛЭХ
-    // =====================
-    document.fonts.ready.then(() => {
-        const positions = textToPositions(36);
-        if (positions.length > 0) {
-            initScene(positions);
-            animate();
+        function animate() {
+            requestAnimationFrame(animate);
+            time += 0.05;
+
+            ctx.fillStyle = '#080c11';
+            ctx.fillRect(0, 0, width, height);
+
+            for (let i = 0; i < ropes.length; i++) {
+                ropes[i].update(mouse.x, mouse.y, mouse.radius);
+            }
+
+            solveMeshConstraints();
+
+            for (let i = 0; i < ropes.length; i++) {
+                ropes[i].draw(ctx);
+            }
+
+            for (let i = leaves.length - 1; i >= 0; i--) {
+                leaves[i].update();
+                leaves[i].draw(ctx);
+                if (leaves[i].life <= 0 || leaves[i].y > height + 50) {
+                    leaves.splice(i, 1);
+                }
+            }
+
+            if (leaves.length < 50 && Math.random() < 0.05) {
+                 leaves.push(new Leaf(Math.random() * width, -20));
+            }
         }
-        document.getElementById('loading').style.opacity = '0';
-        setTimeout(() => {
-            const h = document.getElementById('hint');
-            if (h) { h.style.transition = 'opacity 2s'; h.style.opacity = '0'; }
-        }, 5000);
-    }).catch(() => {
-        const positions = textToPositions(36);
-        if (positions.length > 0) {
-            initScene(positions);
-            animate();
-        }
-        document.getElementById('loading').style.opacity = '0';
-    });
+
+        document.fonts.ready.then(() => {
+            initCanvas(); animate();
+        }).catch(() => {
+            initCanvas(); animate();
+        });
     </script>
 </body>
 </html>
