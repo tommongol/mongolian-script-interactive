@@ -2,22 +2,307 @@
   "version": "0.0.1",
   "configurations": [
     {
+      "name": "mongol-guru",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "dev",
+        "--prefix",
+        "/Users/tommongol/Documents/GitHub/mongol-guru",
+        "--",
+        "-p",
+        "3220"
+      ],
+      "port": 3220
+    },
+    {
+      "name": "Agentic OS",
+      "runtimeExecutable": "/Users/tommongol/miniconda3/bin/python3",
+      "runtimeArgs": [
+        "agentic-os/app.py"
+      ],
+      "port": 8099
+    },
+    {
       "name": "УБЦТС Dashboard",
       "runtimeExecutable": "/Users/tommongol/miniconda3/bin/python3",
-      "runtimeArgs": ["dashboard/serve.py"],
+      "runtimeArgs": [
+        "dashboard/serve.py"
+      ],
       "port": 8000
     },
     {
       "name": "Facebook AI Agent (Flask)",
       "runtimeExecutable": "python",
-      "runtimeArgs": ["fb-agent/app.py"],
+      "runtimeArgs": [
+        "fb-agent/app.py"
+      ],
       "port": 8080
     },
     {
       "name": "Mongolian Script",
       "runtimeExecutable": "/Users/tommongol/miniconda3/bin/python3",
-      "runtimeArgs": ["-m", "http.server", "8090"],
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "8090"
+      ],
       "port": 8090
+    },
+    {
+      "name": "mongol-yaria",
+      "runtimeExecutable": "/Users/tommongol/miniconda3/bin/python3",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "3210",
+        "--directory",
+        "/Users/tommongol/Desktop/mongol-yaria-bichver"
+      ],
+      "port": 3210
+    },
+    {
+      "name": "greed-game",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "dev",
+        "--prefix",
+        "/Users/tommongol/Documents/GitHub/Greed"
+      ],
+      "port": 5180
+    },
+    {
+      "name": "erunkhii-said-asuult",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "dev",
+        "--prefix",
+        "/Users/tommongol/Documents/GitHub/Sodoo"
+      ],
+      "port": 5181
+    },
+    {
+      "name": "matrix-salon",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "dev",
+        "--prefix",
+        "/Users/tommongol/Documents/GitHub/Matrix_Salon",
+        "--",
+        "--port",
+        "5182"
+      ],
+      "port": 5182
+    },
+    {
+      "name": "oboi-static",
+      "runtimeExecutable": "/Users/tommongol/miniconda3/bin/python3",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "4321",
+        "--directory",
+        "/Users/tommongol/Documents/GitHub/Oboi.mn"
+      ],
+      "port": 4321
+    },
+    {
+      "name": "oboi-dev",
+      "runtimeExecutable": "vercel",
+      "runtimeArgs": [
+        "dev",
+        "--cwd",
+        "/Users/tommongol/Documents/GitHub/Oboi.mn",
+        "--listen",
+        "4322",
+        "--yes"
+      ],
+      "port": 4322
+    },
+    {
+      "name": "unshlaga",
+      "runtimeExecutable": "/Users/tommongol/miniconda3/bin/python3",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "4180",
+        "--directory",
+        "/Users/tommongol/Desktop/Claude control/unshlaga"
+      ],
+      "port": 4180
+    },
+    {
+      "name": "unshlaga-gh",
+      "runtimeExecutable": "/Users/tommongol/miniconda3/bin/python3",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "4181",
+        "--directory",
+        "/Users/tommongol/Documents/GitHub/Unshlaga"
+      ],
+      "port": 4181
+    },
+    {
+      "name": "notki-speech",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "dev",
+        "--prefix",
+        "/Users/tommongol/Documents/GitHub/Noki Speech",
+        "--",
+        "-p",
+        "3216"
+      ],
+      "port": 3216
+    },
+    {
+      "name": "ord-board",
+      "runtimeExecutable": "/Users/tommongol/miniconda3/bin/python3",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "4191",
+        "--directory",
+        "/Users/tommongol/Documents/GitHub/Board members"
+      ],
+      "port": 4191
+    },
+    {
+      "name": "cortex",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "dev",
+        "--prefix",
+        "/Users/tommongol/Documents/GitHub/Cortex",
+        "--",
+        "-p",
+        "5183"
+      ],
+      "port": 5183
+    },
+    {
+      "name": "easy-social",
+      "runtimeExecutable": "sh",
+      "runtimeArgs": [
+        "-c",
+        "cd \"/Users/tommongol/Documents/GitHub/Easy social \" && npm run dev"
+      ],
+      "port": 4190
+    },
+    {
+      "name": "ene.mn",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "dev",
+        "--prefix",
+        "/Users/tommongol/Documents/GitHub/ene.mn"
+      ],
+      "port": 4200
+    },
+    {
+      "name": "budag",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": [
+        "-y",
+        "serve",
+        "-l",
+        "4192",
+        "/Users/tommongol/Documents/GitHub/Budag"
+      ],
+      "port": 4192
+    },
+    {
+      "name": "deck-internom",
+      "runtimeExecutable": "/Users/tommongol/miniconda3/bin/python3",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "4210",
+        "--directory",
+        "/Users/tommongol/Desktop/Claude control/deck-internom"
+      ],
+      "port": 4210
+    },
+    {
+      "name": "deck-azkhur",
+      "runtimeExecutable": "/Users/tommongol/miniconda3/bin/python3",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "4211",
+        "--directory",
+        "/Users/tommongol/Desktop/Claude control/deck-azkhur"
+      ],
+      "port": 4211
+    },
+    {
+      "name": "soyol",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "8090",
+        "--directory",
+        "/Users/tommongol/Documents/GitHub/Soyol"
+      ],
+      "port": 8090
+    },
+    {
+      "name": "ub100",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "--prefix",
+        "/Users/tommongol/Documents/GitHub/UB 100",
+        "run",
+        "dev"
+      ],
+      "port": 4200
+    },
+    {
+      "name": "khoshig",
+      "runtimeExecutable": "/Users/tommongol/miniconda3/bin/python3",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "4230",
+        "--directory",
+        "/Users/tommongol/Desktop/Claude control/khoshig"
+      ],
+      "port": 4230
+    },
+    {
+      "name": "hushig",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "dev",
+        "--prefix",
+        "/Users/tommongol/Documents/GitHub/mongol bichig hushig",
+        "--",
+        "--port",
+        "4240",
+        "--strictPort"
+      ],
+      "port": 4240
+    },
+    {
+      "name": "mongol-bichig-brush",
+      "runtimeExecutable": "/Users/tommongol/miniconda3/bin/python3",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "4250",
+        "--directory",
+        "/Users/tommongol/Desktop/Claude control/mongol-bichig-brush"
+      ],
+      "port": 4250
     }
   ]
 }
